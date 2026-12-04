@@ -1,0 +1,9 @@
+datum,stadt,produkt,menge,betrag,bio
+2026-01-12,Berlin,Brezel,120,96.00,true
+2026-01-12,Hamburg,Franzbrötchen,80,152.00,false
+2026-01-13,München,Brezel,200,170.00,true
+2026-01-13,Köln,Berliner,60,75.00,false
+2026-01-14,Berlin,Berliner,90,112.50,false
+2026-01-14,Hamburg,Brezel,40,34.00,true
+2026-01-15,München,Franzbrötchen,30,60.00,false
+2026-01-15,Köln,Brezel,110,93.50,true
