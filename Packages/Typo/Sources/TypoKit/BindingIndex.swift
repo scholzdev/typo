@@ -210,7 +210,7 @@ public struct BindingIndex: Sendable {
         return "1 definition and \(n(refs.count, "reference")) in \(n(files, "file"))"
     }
 
-    private static let keywords: Set<String> = ["let", "set", "show", "if", "else", "for", "while", "in", "as", "import", "include", "return", "break", "continue", "not", "and", "or", "none", "auto", "true", "false", "context"]
+    private static let keywords: Set<String> = ["let", "set", "show", "revoke", "if", "else", "match", "for", "while", "in", "is", "as", "import", "include", "return", "break", "continue", "not", "and", "or", "none", "auto", "true", "false", "context"]
 
     public static func isValidIdentifier(_ s: String) -> Bool {
         guard let first = s.unicodeScalars.first, first == "_" || CharacterSet.letters.contains(first) else { return false }

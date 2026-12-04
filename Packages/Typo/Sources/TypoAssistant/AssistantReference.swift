@@ -19,7 +19,7 @@ public enum AssistantReference {
         public init(name: String, text: String) { self.name = name; self.text = text }
     }
 
-    static let keywords: Set<String> = ["let", "set", "show", "if", "else", "for", "in", "while", "import", "include", "return", "context",
+    static let keywords: Set<String> = ["let", "set", "show", "revoke", "if", "else", "match", "for", "in", "is", "while", "import", "include", "return", "context",
                                         "none", "auto", "true", "false", "and", "or", "not", "break", "continue", "as"]
 
     /// Identifiers to look up in `range` of `text`, most relevant first: names the question mentions, then by count, then by
