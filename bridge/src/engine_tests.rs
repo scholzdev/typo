@@ -228,3 +228,49 @@ fn formats_fork_syntax() {
     assert!(detached_source(formatted).root().errors_and_warnings().0.is_empty(), "formatted text parses");
 }
 
+
+fn export(w: *mut TbWorld, f: unsafe extern "C" fn(*mut TbWorld, *mut bool) -> TbBytes) -> (bool, Vec<u8>) {
+    let mut ok = false;
+    let bytes = take(unsafe { f(w, &mut ok) });
+    (ok, bytes)
+}
+
+#[test]
+fn exports_docx_and_markdown() {
+    use std::io::Read as _;
+    let f = Fixture::new("semantic");
+    unsafe { tb_snapshot_free(f.compile()) };
+
+    let (ok, docx) = export(f.w, tb_world_export_docx);
+    assert!(ok, "DOCX: {}", String::from_utf8_lossy(&docx));
+    std::fs::write(f.out.join("fork.docx"), &docx).unwrap();
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&docx)).expect("DOCX is a ZIP");
+    let mut xml = String::new();
+    zip.by_name("word/document.xml").expect("word/document.xml").read_to_string(&mut xml).unwrap();
+    for text in ["Fork syntax", "one", "other", "plain", "Normal Typst", "strong"] {
+        assert!(xml.contains(text), "{text:?} in word/document.xml");
+    }
+    assert!(xml.contains("oMath"), "the equation becomes Office Math");
+
+    let (ok, md) = export(f.w, tb_world_export_markdown);
+    let md = String::from_utf8(md).unwrap();
+    assert!(ok, "Markdown: {md}");
+    std::fs::write(f.out.join("fork.md"), &md).unwrap();
+    println!("{md}");
+    for text in ["# Fork syntax", "one, other, b", "Point 1 and 2.", "# Normal Typst", "**strong**", "[link](https://typst.app)"] {
+        assert!(md.contains(text), "{text:?} in the Markdown");
+    }
+}
+
+#[test]
+fn reports_export_errors_with_their_place() {
+    let f = Fixture::new("semantic-error");
+    unsafe { tb_world_set_text(f.w, s("main.typ"), s("= Title\n#let x = 1\n#x.foo")) };
+    for (name, export_fn) in [("docx", tb_world_export_docx as unsafe extern "C" fn(*mut TbWorld, *mut bool) -> TbBytes), ("md", tb_world_export_markdown)] {
+        let (ok, bytes) = export(f.w, export_fn);
+        let message = String::from_utf8(bytes).unwrap();
+        println!("{name}: {message}");
+        assert!(!ok, "{name} fails");
+        assert!(message.starts_with("main.typ:3: "), "{name} error names its place: {message}");
+    }
+}

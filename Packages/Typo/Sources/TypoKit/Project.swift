@@ -853,6 +853,12 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         try await settledSnapshot().pdf(standard: standard, pages: pages).get()
     }
 
+    /// A Word file or Markdown of the document. The paged compile must succeed first, so its errors show as for PDF.
+    public func exportDocument(_ format: DocumentFormat) async throws(ProjectError) -> Data {
+        _ = try await settledSnapshot()
+        return try await engine.export(format).get()
+    }
+
     /// One file's data per page, in page order.
     public func exportPages(_ format: PageFormat) async throws(ProjectError) -> [Data] {
         let s = try await settledSnapshot()

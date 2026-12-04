@@ -65,6 +65,61 @@ import TypoTestSupport
         await #expect(throws: ProjectError.self) { try await p.exportPages(.svg) }
     }
 
+    private static let semantic = ["main.typ": "#set document(title: [Report])\n= Results\nThe answer is #match 2 { 1 => [one], _ => [*two*] }.\n\n$ a^2 + b^2 = c^2 $\n"]
+
+    /// `unzip -Z1` (the member names) or `unzip -p` of one member.
+    private func unzip(_ data: Data, member: String? = nil) throws -> String {
+        let file = FileManager.default.temporaryDirectory.appending(path: "export-\(UUID().uuidString).zip")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let pipe = Pipe(), proc = Process()
+        proc.executableURL = URL(filePath: "/usr/bin/unzip")
+        proc.arguments = member.map { ["-p", file.path, $0] } ?? ["-Z1", file.path]
+        proc.standardOutput = pipe
+        try proc.run()
+        let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        proc.waitUntilExit()
+        #expect(proc.terminationStatus == 0)
+        return out
+    }
+
+    @Test func docxIsAWordPackageWithTheText() async throws {
+        let (p, _) = try await TestEnv.project(files: Self.semantic)
+        let docx = try await p.exportDocument(.docx)
+        let names = Set(try unzip(docx).split(separator: "\n").map(String.init))
+        #expect(names.isSuperset(of: ["[Content_Types].xml", "word/document.xml", "word/styles.xml"]))
+        let body = try unzip(docx, member: "word/document.xml")
+        #expect(body.contains("Results") && body.contains("two") && body.contains("oMath"))
+    }
+
+    @Test func markdownKeepsHeadingsEmphasisAndMath() async throws {
+        let (p, _) = try await TestEnv.project(files: Self.semantic)
+        let md = ascii(try await p.exportDocument(.markdown))
+        #expect(md.contains("# Results"))
+        #expect(md.contains("The answer is **two**."))
+        #expect(md.contains("a^{2}+b^{2}=c^{2}"))
+    }
+
+    @Test func documentExportReportsTypstErrors() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "#panic(\"boom\")"])
+        for format in DocumentFormat.allCases {
+            await #expect(throws: ProjectError.self) { try await p.exportDocument(format) }
+        }
+    }
+
+    @Test func anErrorOnlyTheHTMLCompileHitsNamesItsPlace() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "Text.\n#context if target() == \"html\" { panic(\"no HTML\") }\n"])
+        _ = try await p.exportPDF()
+        for format in DocumentFormat.allCases {
+            do {
+                _ = try await p.exportDocument(format)
+                Issue.record("\(format) export succeeded")
+            } catch {
+                #expect(error.localizedDescription.hasPrefix("main.typ:2: panicked with: no HTML"), "\(error.localizedDescription)")
+            }
+        }
+    }
+
     // MARK: Section words
 
     private func sections(_ p: Project) async -> ([SectionWords], Int) {

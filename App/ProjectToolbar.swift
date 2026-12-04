@@ -5,7 +5,7 @@ import TypstEngine
 
 /// What a "main file › export target" capsule and the export button share: the format a click on Export writes.
 enum ExportTarget: String, CaseIterable, Identifiable {
-    case pdf, pdfA2b, pdfA3b, pdfUA1, png, svg, archive
+    case pdf, pdfA2b, pdfA3b, pdfUA1, png, svg, docx, markdown, archive
     var id: Self { self }
 
     static let key = "toolbar.exportTarget"
@@ -18,6 +18,8 @@ enum ExportTarget: String, CaseIterable, Identifiable {
         case .pdfUA1: PDFStandard.ua1.title
         case .png: String(localized: "PNG Images")
         case .svg: String(localized: "SVG Images")
+        case .docx: String(localized: "Word Document")
+        case .markdown: "Markdown"
         case .archive: String(localized: "Project ZIP")
         }
     }
@@ -27,6 +29,8 @@ enum ExportTarget: String, CaseIterable, Identifiable {
         case .pdf, .pdfA2b, .pdfA3b, .pdfUA1: "doc.richtext"
         case .png: "photo"
         case .svg: "point.topleft.down.to.point.bottomright.curvepath"
+        case .docx: "doc.text"
+        case .markdown: "doc.plaintext"
         case .archive: "doc.zipper"
         }
     }
@@ -40,6 +44,8 @@ enum ExportTarget: String, CaseIterable, Identifiable {
         case .pdfUA1: "A tagged, accessible PDF. It always holds every page."
         case .png: "One image file per page."
         case .svg: "One vector image file per page."
+        case .docx: "An editable Word file with the structure of the document, built from its HTML export."
+        case .markdown: "Plain text with Markdown formatting, built from the HTML export of the document."
         case .archive: "The project folder as a ZIP file, to share or back up the sources."
         }
     }
@@ -50,7 +56,16 @@ enum ExportTarget: String, CaseIterable, Identifiable {
         case .pdfA2b: .pdfA2b
         case .pdfA3b: .pdfA3b
         case .pdfUA1: .ua1
-        case .png, .svg, .archive: nil
+        case .png, .svg, .docx, .markdown, .archive: nil
+        }
+    }
+
+    /// DOCX and Markdown: the whole document, from its HTML export.
+    var document: DocumentFormat? {
+        switch self {
+        case .docx: .docx
+        case .markdown: .markdown
+        case .pdf, .pdfA2b, .pdfA3b, .pdfUA1, .png, .svg, .archive: nil
         }
     }
 

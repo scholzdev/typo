@@ -16,7 +16,6 @@ checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
  "const-random",
- "getrandom 0.3.1",
  "getrandom 0.4.3",
  "once_cell",
  "version_check",
@@ -2799,6 +2798,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
 
 [[package]]
+name = "typed-path"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
+
+[[package]]
 name = "typst"
 version = "0.15.1"
 source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#480f9c8a1e734895d409622eddb2507d0abe240e"
@@ -2830,21 +2835,26 @@ dependencies = [
 name = "typst-bridge"
 version = "0.2.0"
 dependencies = [
+ "chrono",
  "hayagriva",
  "serde",
  "serde_json",
  "stacker",
  "toml",
  "typst",
+ "typst-docx",
+ "typst-html",
  "typst-ide",
  "typst-kit",
  "typst-layout",
  "typst-library",
+ "typst-markdown",
  "typst-pdf",
  "typst-render",
  "typst-svg",
  "typstyle-core",
  "unicode-segmentation",
+ "zip",
 ]
 
 [[package]]
@@ -2868,6 +2878,27 @@ dependencies = [
  "typst",
  "typst-eval",
  "typst-utils",
+]
+
+[[package]]
+name = "typst-docx"
+version = "0.15.1"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#480f9c8a1e734895d409622eddb2507d0abe240e"
+dependencies = [
+ "base64",
+ "ecow",
+ "image",
+ "resvg",
+ "rustc-hash",
+ "typst-html",
+ "typst-layout",
+ "typst-library",
+ "typst-macros",
+ "typst-render",
+ "typst-syntax",
+ "typst-timing",
+ "typst-utils",
+ "zip",
 ]
 
 [[package]]
@@ -3085,6 +3116,22 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.98",
+]
+
+[[package]]
+name = "typst-markdown"
+version = "0.15.1"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#480f9c8a1e734895d409622eddb2507d0abe240e"
+dependencies = [
+ "base64",
+ "ecow",
+ "rustc-hash",
+ "typst-html",
+ "typst-layout",
+ "typst-library",
+ "typst-macros",
+ "typst-svg",
+ "typst-timing",
 ]
 
 [[package]]
@@ -3921,10 +3968,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "zip"
+version = "8.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79b32dd4ad3aca14ae109f8cce0495ac1c57f6f4f00ad459a40e582f89440d97"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "indexmap",
+ "memchr",
+ "typed-path",
+ "zopfli",
+]
+
+[[package]]
 name = "zlib-rs"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "626bd9fa9734751fc50d6060752170984d7053f5a39061f524cda68023d4db8a"
+
+[[package]]
+name = "zopfli"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f05cd8797d63865425ff89b5c4a48804f35ba0ce8d125800027ad6017d2b5249"
+dependencies = [
+ "bumpalo",
+ "crc32fast",
+ "log",
+ "simd-adler32",
+]
 
 [[package]]
 name = "zstd"

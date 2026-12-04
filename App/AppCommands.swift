@@ -135,6 +135,8 @@ struct AppCommand: Identifiable {
                  item("PDF/UA-1 (Accessible)…", "accessibility") { await ExportTarget.pdfUA1.run($0) },
                  item("PNG Images…", "photo") { await ExportTarget.png.run($0) },
                  item("SVG Images…", "point.topleft.down.to.point.bottomright.curvepath") { await ExportTarget.svg.run($0) },
+                 item("Word Document (DOCX)…", "doc.text") { await ExportTarget.docx.run($0) },
+                 item("Markdown…", "doc.plaintext") { await ExportTarget.markdown.run($0) },
                  item("Project Archive (ZIP)…", "doc.zipper") { await ExportTarget.archive.run($0) }]]
     }
 

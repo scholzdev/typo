@@ -2329,6 +2329,16 @@
         }
       }
     },
+    "An editable Word file with the structure of the document, built from its HTML export." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine bearbeitbare Word-Datei mit der Struktur des Dokuments, erzeugt aus seinem HTML-Export."
+          }
+        }
+      }
+    },
     "An item named “%@” already exists in this location." : {
       "localizations" : {
         "de" : {
@@ -9269,6 +9279,16 @@
         }
       }
     },
+    "Markdown…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown …"
+          }
+        }
+      }
+    },
     "Matching Case" : {
       "localizations" : {
         "de" : {
@@ -11591,6 +11611,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Platzierung"
+          }
+        }
+      }
+    },
+    "Plain text with Markdown formatting, built from the HTML export of the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiner Text mit Markdown-Formatierung, erzeugt aus dem HTML-Export des Dokuments."
           }
         }
       }
@@ -17567,6 +17597,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Per Doppelklick"
+          }
+        }
+      }
+    },
+    "Word Document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word-Dokument"
+          }
+        }
+      }
+    },
+    "Word Document (DOCX)…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word-Dokument (DOCX) …"
           }
         }
       }

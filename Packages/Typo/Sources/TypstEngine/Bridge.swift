@@ -229,6 +229,18 @@ public final class WorldHandle: @unchecked Sendable {
 
     public func compile() -> Snapshot { Snapshot(tb_world_compile(raw)) }
 
+    /// Compiles the current text as HTML and converts it; the failure carries Typst's errors.
+    func export(_ format: DocumentFormat) -> Result<Data, ProjectError> {
+        var ok = false
+        let b = switch format {
+        case .docx: tb_world_export_docx(raw, &ok)
+        case .markdown: tb_world_export_markdown(raw, &ok)
+        }
+        defer { tb_bytes_free(b) }
+        let data = b.ptr.map { Data(bytes: $0, count: b.len) } ?? Data()
+        return ok ? .success(data) : .failure(.exportFailed(String(decoding: data, as: UTF8.self)))
+    }
+
     /// The compiled look of the equation around `cursor`, nil if there is none to show.
     func equationImage(_ p: RelPath, cursor: Int, pixelsPerPoint: Float) -> RawEquation? {
         var w: UInt32 = 0, h: UInt32 = 0, wpt: Float = 0, hpt: Float = 0

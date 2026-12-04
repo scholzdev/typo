@@ -13,6 +13,18 @@ public enum PDFStandard: UInt8, Sendable, CaseIterable {
     }
 }
 
+/// An editable document format that Typst builds from the document's HTML export rather than from its pages.
+public enum DocumentFormat: Sendable, CaseIterable {
+    case docx, markdown
+
+    public var fileExtension: String {
+        switch self {
+        case .docx: "docx"
+        case .markdown: "md"
+        }
+    }
+}
+
 /// Words of one heading's section; `level` 0 and an empty title mark the text before the first heading.
 public struct SectionWords: Codable, Sendable, Equatable {
     public let title: String

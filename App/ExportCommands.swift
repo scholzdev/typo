@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import PDFKit
 import TypstEngine
 
-/// File ▸ Export: PDF, PDF/A, and one PNG or SVG file per page.
+/// File ▸ Export: PDF, PDF/A, one PNG or SVG file per page, and DOCX or Markdown of the whole document.
 struct ExportCommands: Commands {
     let recents: RecentProjects
     private let focus = FocusedCommandContext()
@@ -71,6 +71,9 @@ struct ExportCommands: Commands {
             case .pdf, .pdfA2b, .pdfA3b, .pdfUA1:
                 guard confirmFonts(project, printing: false), let standard = choice.target.standard else { return }
                 try await pdf(project, standard, choice.pages.spans(pageCount: count))
+            case .docx, .markdown:
+                guard let format = choice.target.document else { return }
+                try await document(project, format)
             }
         } catch {
             showExportFailure(error, pdfUA: target == .pdfUA1)
@@ -83,6 +86,15 @@ struct ExportCommands: Commands {
         panel.nameFieldStringValue = project.pdfFileName
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try await project.exportPDF(standard: standard, pages: spans).write(to: url)
+    }
+
+    /// Word and Markdown keep text and structure, not the page layout, so the font check does not apply.
+    private static func document(_ project: Project, _ format: DocumentFormat) async throws {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [format.contentType]
+        panel.nameFieldStringValue = (project.pdfFileName as NSString).deletingPathExtension + "." + format.fileExtension
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try await project.exportDocument(format).write(to: url, options: .atomic)
     }
 
     private static func archive(_ project: Project) async {
@@ -124,5 +136,14 @@ struct ExportCommands: Commands {
         let data = try await project.exportPages(format)
         guard data.count == count else { throw ProjectError.exportFailed(String(localized: "The document changed while exporting. Try again.")) }
         for (n, url) in zip(numbers, urls) { try data[n - 1].write(to: url, options: .atomic) }
+    }
+}
+
+extension DocumentFormat {
+    var contentType: UTType {
+        switch self {
+        case .docx: UTType("org.openxmlformats.wordprocessingml.document") ?? UTType(filenameExtension: "docx") ?? .data
+        case .markdown: UTType("net.daringfireball.markdown") ?? UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
+        }
     }
 }

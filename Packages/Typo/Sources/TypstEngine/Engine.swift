@@ -265,6 +265,13 @@ public actor Engine {
         return latest
     }
 
+    /// Applies every message sent before this call, then exports the world's text; `.stale` while a file's mirror diverged.
+    public func export(_ format: DocumentFormat) -> Result<Data, ProjectError> {
+        drain()
+        guard diverged.isEmpty else { return .failure(.stale) }
+        return world.export(format)
+    }
+
     /// Test support: holds the engine queue until `gate` is signaled.
     func stall(_ gate: DispatchSemaphore) { gate.wait() }
 

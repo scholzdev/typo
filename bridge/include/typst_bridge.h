@@ -38,6 +38,11 @@ void tb_world_set_text(TbWorld *, TbStr path, TbStr text);
 bool tb_world_edit(TbWorld *, TbStr path, uint32_t utf16_start, uint32_t utf16_end,
                    TbStr replacement, uint32_t expected_len);
 TbSnapshot *tb_world_compile(TbWorld *);
+// Compile the world's current text as HTML (with the html feature, as `typst compile --format docx|md` needs) and
+// convert it: a Word file, or UTF-8 Markdown with images as data URLs. On failure *ok is false and the bytes are
+// the readable error. Like tb_world_compile, call on the world's own thread.
+TbBytes tb_world_export_docx(TbWorld *, bool *ok);
+TbBytes tb_world_export_markdown(TbWorld *, bool *ok);
 void tb_world_free(TbWorld *);
 
 // Moves an overlay to a new path with the same text; false (nothing changed) if `old` has no overlay.

@@ -55,8 +55,8 @@ private struct ExportView: View {
         }
     }
 
-    /// PDF/UA is tagged, and Typst tags only whole documents; a ZIP holds the project, not pages.
-    private var choosesPages: Bool { pageCount > 1 && target != .pdfUA1 && target != .archive }
+    /// PDF/UA is tagged, and Typst tags only whole documents; a ZIP holds the project, DOCX and Markdown the whole text, not pages.
+    private var choosesPages: Bool { pageCount > 1 && target != .pdfUA1 && target != .archive && target.document == nil }
 
     private func included(_ page: Int) -> Bool {
         guard choosesPages else { return target != .archive }

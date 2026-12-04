@@ -864,6 +864,112 @@ pub unsafe extern "C" fn tb_world_compile(w: *mut TbWorld) -> *mut TbSnapshot {
     Box::into_raw(Box::new(snap))
 }
 
+// ---- DOCX and Markdown export ----
+
+/// The world as DOCX and Markdown export see it: the same files, compiled as HTML like `typst compile --features html`.
+struct HtmlWorld<'a>(&'a TbWorld);
+
+/// The library of `HtmlWorld`: every format the fork's CLI registers that the bridge links, with HTML switched on.
+fn html_library() -> &'static LazyHash<Library> {
+    static LIB: std::sync::OnceLock<LazyHash<Library>> = std::sync::OnceLock::new();
+    LIB.get_or_init(|| {
+        let formats = [typst_html::FORMAT, typst_pdf::FORMAT, typst_svg::FORMAT, typst_render::FORMAT, typst_docx::FORMAT];
+        LazyHash::new(Library::builder(formats).with_features([typst::Feature::Html].into_iter().collect()).build())
+    })
+}
+
+impl World for HtmlWorld<'_> {
+    fn library(&self) -> &LazyHash<Library> {
+        html_library()
+    }
+    fn book(&self) -> &LazyHash<FontBook> {
+        self.0.book()
+    }
+    fn main(&self) -> FileId {
+        self.0.main()
+    }
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        self.0.source(id)
+    }
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        self.0.file(id)
+    }
+    fn font(&self, index: usize) -> Option<Font> {
+        self.0.font(index)
+    }
+    fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
+        self.0.today(offset)
+    }
+}
+
+/// `file.typ:12: message` and a `hint:` line per hint, as an export failure reads.
+fn describe_error(world: &dyn World, d: &typst::diag::SourceDiagnostic) -> String {
+    let place = d.span.id().and_then(|id| {
+        let line = world.source(id).ok()?.lines().byte_to_line(world.range(d.span)?.start)?;
+        Some(format!("{}:{}: ", id.vpath().get_without_slash(), line + 1))
+    });
+    std::iter::once(format!("{}{}", place.unwrap_or_default(), d.message))
+        .chain(d.hints.iter().map(|h| format!("hint: {}", h.v)))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Compiles the world's current text as HTML and converts it with `convert`. On failure `*ok` is false and the bytes
+/// are the error text. Warnings are dropped, as PDF export drops its own.
+unsafe fn export_html(
+    w: *mut TbWorld,
+    ok: *mut bool,
+    convert: impl FnOnce(&typst_html::HtmlDocument) -> typst::diag::SourceResult<Vec<u8>>,
+) -> TbBytes {
+    let w = unsafe { &mut *w };
+    w.refresh_data_dir();
+    w.files.reset();
+    w.time.reset();
+    let world = HtmlWorld(w);
+    let result = stacker::grow(32 << 20, || typst::compile::<typst_html::HtmlDocument>(&world).output.and_then(|doc| convert(&doc)));
+    unsafe { *ok = result.is_ok() };
+    match result {
+        Ok(bytes) => to_bytes(bytes),
+        Err(errors) => to_bytes(errors.iter().map(|e| describe_error(&world, e)).collect::<Vec<_>>().join("\n").into_bytes()),
+    }
+}
+
+/// A Word file of the main document, built from its HTML export like `typst compile --format docx`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tb_world_export_docx(w: *mut TbWorld, ok: *mut bool) -> TbBytes {
+    unsafe {
+        export_html(w, ok, |doc| {
+            let modified = utc_now();
+            typst_docx::docx(doc, &typst_docx::DocxOptions { modified }).output
+        })
+    }
+}
+
+/// Markdown (UTF-8) of the main document, built from its HTML export like `typst compile --format md`.
+/// Images are embedded as data URLs, as the CLI does when it writes to stdout.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tb_world_export_markdown(w: *mut TbWorld, ok: *mut bool) -> TbBytes {
+    unsafe {
+        export_html(w, ok, |doc| {
+            Ok(typst_markdown::markdown(doc, &typst_markdown::MarkdownOptions { assets: None }).text.into_bytes())
+        })
+    }
+}
+
+/// The current UTC time, which the CLI records as a DOCX file's modification time.
+fn utc_now() -> Option<Datetime> {
+    use chrono::{Datelike, Timelike};
+    let now = chrono::Utc::now();
+    Datetime::from_ymd_hms(
+        now.year(),
+        now.month().try_into().ok()?,
+        now.day().try_into().ok()?,
+        now.hour().try_into().ok()?,
+        now.minute().try_into().ok()?,
+        now.second().try_into().ok()?,
+    )
+}
+
 /// Words of the compiled document (0 if the compile failed). Computed per call, off the compile path;
 /// the snapshot is immutable, so any thread may call it.
 #[unsafe(no_mangle)]
