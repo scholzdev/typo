@@ -456,7 +456,7 @@ impl IdeWorld for TbWorld {
         &self.packages
     }
     // shortcut: rescanned per request, capped at 5000 entries; upgrade to a cached tree when projects get large.
-    fn files(&self) -> Vec<FileId> {
+    fn files(&self, _base: FileId, _prefix: Option<&str>) -> Vec<VirtualPath> {
         const CAP: usize = 5000;
         let mut out = Vec::new();
         let mut stack = vec![(self.root.clone(), String::new())];
@@ -471,8 +471,8 @@ impl IdeWorld for TbWorld {
                 match entry.file_type() {
                     Ok(t) if t.is_dir() => stack.push((entry.path(), format!("{rel}/"))),
                     Ok(t) if t.is_file() => {
-                        if let Some(id) = project_id(&rel) {
-                            out.push(id);
+                        if let Ok(path) = VirtualPath::new(&rel) {
+                            out.push(path);
                         }
                     }
                     _ => {}
@@ -487,6 +487,21 @@ impl IdeWorld for TbWorld {
 }
 
 static LIVE_WORLDS: AtomicUsize = AtomicUsize::new(0);
+
+/// The standard library with the export formats the bridge offers (PDF, SVG, PNG); HTML stays off as in Typst's default.
+fn std_library() -> Library {
+    Library::new([typst_pdf::FORMAT, typst_svg::FORMAT, typst_render::FORMAT])
+}
+
+/// A binding's value as the IDE reads it: bindings the library's features gate off read as `None`.
+fn read_binding<'a>(lib: &Library, b: &'a typst::foundations::Binding) -> Option<&'a Value> {
+    b.read(typst::foundations::SilentBindingGuard::new(lib.features.clone())).ok()
+}
+
+/// A source outside any project, at `/main.typ` like Typst's old `Source::detached`.
+fn detached_source(text: &str) -> Source {
+    Source::new(project_id("main.typ").expect("valid path"), text)
+}
 
 fn project_id(path: &str) -> Option<FileId> {
     let vpath = VirtualPath::new(path).ok()?;
@@ -514,7 +529,7 @@ pub unsafe extern "C" fn tb_world_new(
     );
     LIVE_WORLDS.fetch_add(1, Ordering::SeqCst);
     Box::into_raw(Box::new(TbWorld {
-        library: LazyHash::new(Library::default()),
+        library: LazyHash::new(std_library()),
         fonts: rt.fonts.clone(),
         project_fonts: Vec::new(),
         book: None,
@@ -903,10 +918,7 @@ pub unsafe extern "C" fn tb_snapshot_render(
 ) -> TbBytes {
     let s = unsafe { &*s };
     let Some(p) = s.doc.as_ref().and_then(|d| d.pages().get(page as usize)) else { return NULL_BYTES };
-    let pm = typst_render::render(
-        p,
-        &typst_render::RenderOptions { pixel_per_pt: typst::utils::Scalar::new(ppp as f64), render_bleed: false },
-    );
+    let pm = typst_render::render(p, &render_options(ppp));
     unsafe {
         *width = pm.width();
         *height = pm.height();
@@ -914,10 +926,17 @@ pub unsafe extern "C" fn tb_snapshot_render(
     to_bytes(pm.data().to_vec())
 }
 
+/// Rendering at `ppp` pixels per point, without bleed. The document's own `png(ppi: ..)` setting does not apply.
+fn render_options(ppp: f32) -> typst_render::RenderOptions<typst::format::Complete> {
+    let ppi = Some(typst::utils::Scalar::new(ppp as f64 * 72.0));
+    let options = typst_render::RenderOptions { format: typst_render::PngFormatOptions { ppi }, ..Default::default() };
+    options.resolve(&Default::default())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_snapshot_pdf(s: *const TbSnapshot) -> TbBytes {
     let Some(d) = unsafe { &*s }.doc.as_ref() else { return NULL_BYTES };
-    match typst_pdf::pdf(d, &typst_pdf::PdfOptions::default()) {
+    match typst_pdf::pdf(d, &typst_pdf::PdfOptions::default()).output {
         Ok(v) => to_bytes(v),
         Err(_) => NULL_BYTES,
     }
@@ -929,19 +948,22 @@ pub unsafe extern "C" fn tb_snapshot_pdf(s: *const TbSnapshot) -> TbBytes {
 pub unsafe extern "C" fn tb_snapshot_export_pdf(s: *const TbSnapshot, standard: u8, ranges: *const u32, range_count: usize, ok: *mut bool) -> TbBytes {
     use std::num::NonZeroUsize;
     use typst::layout::PageRanges;
-    use typst_pdf::{PdfOptions, PdfStandard, PdfStandards};
+    use typst::foundations::Smart;
+    use typst::layout::PageRange;
+    use typst_pdf::{PdfFormatOptions, PdfOptions, PdfStandard, PdfStandards};
     let fail = |m: String| {
         unsafe { *ok = false };
         to_bytes(m.into_bytes())
     };
     let Some(d) = unsafe { &*s }.doc.as_ref() else { return fail("There is no compiled document.".into()) };
+    // A plain PDF keeps the document's own `pdf(standard: ..)`; an archiving or accessible export sets it.
     let standards = match standard {
-        1 => PdfStandards::new(&[PdfStandard::A_2b]),
-        2 => PdfStandards::new(&[PdfStandard::A_3b]),
-        3 => PdfStandards::new(&[PdfStandard::Ua_1]),
-        _ => Ok(PdfStandards::default()),
+        1 => Some(PdfStandards::new([PdfStandard::A_2b])),
+        2 => Some(PdfStandards::new([PdfStandard::A_3b])),
+        3 => Some(PdfStandards::new([PdfStandard::UA_1])),
+        _ => None,
     };
-    let standards = match standards {
+    let standards = match standards.transpose() {
         Ok(v) => v,
         Err(e) => return fail(e.message().to_string()),
     };
@@ -949,14 +971,16 @@ pub unsafe extern "C" fn tb_snapshot_export_pdf(s: *const TbSnapshot, standard: 
     let timestamp = typst_kit::datetime::Time::system().today(None).map(typst_pdf::Timestamp::new_utc);
     let page_ranges = (!ranges.is_null() && range_count > 0).then(|| {
         let v = unsafe { std::slice::from_raw_parts(ranges, range_count * 2) };
-        PageRanges::new(v.chunks(2).map(|p| NonZeroUsize::new(p[0] as usize)..=NonZeroUsize::new(p[1] as usize)).collect())
+        PageRanges::new(v.chunks(2).map(|p| PageRange::new(NonZeroUsize::new(p[0] as usize), NonZeroUsize::new(p[1] as usize))).collect())
     });
     // Typst can't tag part of a document: a page range exports untagged, and PDF/UA (always tagged) only whole.
     if page_ranges.is_some() && standard == 3 {
         return fail("An accessible PDF (PDF/UA-1) is always exported with every page. Choose all pages, or export a plain PDF.".into());
     }
-    let tagged = page_ranges.is_none();
-    match typst_pdf::pdf(d, &PdfOptions { standards, timestamp, page_ranges, tagged, ..PdfOptions::default() }) {
+    // The chosen pages override the document's `pdf(pages: ..)`; a whole document stays tagged unless it sets `pdf(tagged: false)`.
+    let tagged = page_ranges.is_some().then_some(Smart::Custom(false));
+    let format = PdfFormatOptions { pages: Some(page_ranges), standard: standards, tagged, ..Default::default() };
+    match typst_pdf::pdf(d, &PdfOptions { timestamp, format, ..PdfOptions::default() }).output {
         Ok(v) => {
             unsafe { *ok = true };
             to_bytes(v)
@@ -1083,7 +1107,7 @@ fn walk(node: &LinkedNode, inherited: Option<Tag>, win: &std::ops::Range<usize>,
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_syntax_new(text: TbStr) -> *mut TbSyntax {
     let Some(text) = (unsafe { text.get() }) else { return std::ptr::null_mut() };
-    Box::into_raw(Box::new(TbSyntax { source: Source::detached(text) }))
+    Box::into_raw(Box::new(TbSyntax { source: detached_source(text) }))
 }
 
 #[unsafe(no_mangle)]
@@ -1216,7 +1240,7 @@ fn arg_target(text: &str, n: &LinkedNode) -> std::ops::Range<usize> {
         SyntaxKind::ContentBlock => inside(n),
         SyntaxKind::Error => n.range().start..n.range().start,
         SyntaxKind::Named => {
-            let mut kids = n.children().filter(|c| !matches!(c.kind(), SyntaxKind::Space | SyntaxKind::LineComment | SyntaxKind::BlockComment));
+            let mut kids = n.children().filter(|c| !matches!(c.kind(), SyntaxKind::SpaceNoNewline | SyntaxKind::SpaceWithNewline | SyntaxKind::LineComment | SyntaxKind::BlockComment));
             let colon = kids.by_ref().find(|c| c.kind() == SyntaxKind::Colon);
             match (colon, kids.next()) {
                 (_, Some(v)) if v.kind() == SyntaxKind::ContentBlock => inside(&v),
@@ -1255,7 +1279,7 @@ pub unsafe extern "C" fn tb_syntax_args(s: *const TbSyntax, pos: u32, min_target
         let in_paren = open.is_some_and(|o| o <= byte && byte <= close.unwrap_or(n.range().end));
         let in_block = kids.iter().any(|c| c.kind() == SyntaxKind::ContentBlock && c.range().start < byte && byte < c.range().end);
         let args: Vec<&LinkedNode> = kids.iter().filter(|c| !matches!(c.kind(),
-            SyntaxKind::LeftParen | SyntaxKind::RightParen | SyntaxKind::Comma | SyntaxKind::Space | SyntaxKind::LineComment
+            SyntaxKind::LeftParen | SyntaxKind::RightParen | SyntaxKind::Comma | SyntaxKind::SpaceNoNewline | SyntaxKind::SpaceWithNewline | SyntaxKind::LineComment
             | SyntaxKind::BlockComment)).filter(|c| c.kind() != SyntaxKind::Error || &src.text()[c.range()] == ",").collect();
         if !(in_paren || in_block) || args.len() < (min_targets as usize).max(1) {
             continue;
@@ -1293,7 +1317,7 @@ pub unsafe extern "C" fn tb_syntax_mode(s: *const TbSyntax, pos: u32) -> u8 {
         return 3;
     }
     // The space after an unfinished `#include ` belongs to the markup, but the caret still writes code.
-    if leaf.kind() == SyntaxKind::Space && leaf.parent_kind() == Some(SyntaxKind::Markup) && !src.text()[leaf.range()].contains('\n') {
+    if matches!(leaf.kind(), SyntaxKind::SpaceNoNewline | SyntaxKind::SpaceWithNewline) && leaf.parent_kind() == Some(SyntaxKind::Markup) && !src.text()[leaf.range()].contains('\n') {
         // shortcut: any Error on the rightmost path counts, so a call with an error in its middle also reads as code.
         let prev = leaf.prev_sibling();
         if prev.as_ref().is_some_and(unfinished) && prev.and_then(|p| p.prev_sibling_kind()) == Some(SyntaxKind::Hash) {
@@ -1717,7 +1741,7 @@ pub unsafe extern "C" fn tb_world_equation_image(
     cropped.fill = typst::foundations::Smart::Custom(Some(fill));
     let ppp = ppp.min(1600.0 / size.x.to_pt().max(1.0) as f32);
     let pm = stacker::grow(32 << 20, || {
-        typst_render::render(&cropped, &typst_render::RenderOptions { pixel_per_pt: typst::utils::Scalar::new(ppp as f64), render_bleed: false })
+        typst_render::render(&cropped, &render_options(ppp))
     });
     let to16 = |b: usize| lines.byte_to_utf16(b).unwrap_or(0) as u32;
     unsafe {
@@ -1880,9 +1904,9 @@ fn param_label(p: &typst::foundations::ParamInfo) -> String {
     match p {
         ParamInfo::Native(n) => format!("{}{}: {}", if n.variadic { ".." } else { "" }, n.name, cast_types(&n.input)),
         ParamInfo::Closure(c) => match &c.v {
-            ClosureParamInfo::Pos { name } => name.as_ref().map_or_else(|| "_".to_string(), |n| n.to_string()),
-            ClosureParamInfo::Sink { name } => format!("..{}", name.as_ref().map_or_else(String::new, |n| n.to_string())),
-            ClosureParamInfo::Named { name, default } => format!("{name}: {}", typst::foundations::Repr::repr(default)),
+            ClosureParamInfo::Pos { name, .. } => name.as_ref().map_or_else(|| "_".to_string(), |n| n.to_string()),
+            ClosureParamInfo::Sink { name, .. } => format!("..{}", name.as_ref().map_or_else(String::new, |n| n.to_string())),
+            ClosureParamInfo::Named { name, default, .. } => format!("{name}: {}", typst::foundations::Repr::repr(default)),
         },
         ParamInfo::Plugin => "..args: bytes".to_string(),
     }
@@ -1906,6 +1930,15 @@ fn cast_types(info: &typst::foundations::CastInfo) -> String {
     if out.is_empty() { "any".to_string() } else { out.join(" | ") }
 }
 
+/// The scope of a global whose fields the bridge resolves: a module (`calc`, `math`, ..) or `pdf`, an element in the fork.
+fn std_scope(v: &Value) -> Option<&typst::foundations::Scope> {
+    match v {
+        Value::Module(m) => Some(m.scope()),
+        Value::Func(f) if f.name() == Some("pdf") => f.scope(),
+        _ => None,
+    }
+}
+
 /// `typst_ide::definition` does not follow `calc.max`; resolve a field of a global module (`calc`, `math`, `pdf`, ..) by hand.
 fn std_field_at(w: &TbWorld, src: &Source, cursor: usize) -> Option<(String, Value)> {
     let root = LinkedNode::new(src.root());
@@ -1918,18 +1951,18 @@ fn std_field_at(w: &TbWorld, src: &Source, cursor: usize) -> Option<(String, Val
         }
         let ast::Expr::Ident(target) = access.target() else { return None };
         let lib = w.library();
-        let b = lib.global.scope().get(target.get())?;
-        let Value::Module(m) = b.read() else { return None };
-        let item = m.scope().get(field.get())?;
-        Some((field.get().to_string(), item.read().clone()))
+        let scope = std_scope(read_binding(lib, lib.global.scope().get(target.get())?)?)?;
+        let item = scope.get(field.get())?;
+        Some((field.get().to_string(), read_binding(lib, item)?.clone()))
     })
 }
 
 /// Whether the binding's value is the function or type `v`.
-fn same_item(b: &typst::foundations::Binding, v: &Value) -> bool {
-    match (b.read(), v) {
-        (Value::Func(a), Value::Func(c)) => a == c,
-        (Value::Type(a), Value::Type(c)) => a == c,
+fn same_item(lib: &Library, b: &typst::foundations::Binding, v: &Value) -> bool {
+    match (read_binding(lib, b), v) {
+        (None, _) => false,
+        (Some(Value::Func(a)), Value::Func(c)) => a == c,
+        (Some(Value::Type(a)), Value::Type(c)) => a == c,
         _ => false,
     }
 }
@@ -1946,20 +1979,20 @@ fn std_docs_url(lib: &Library, v: &Value) -> Option<String> {
         return None;
     }
     for (name, b) in lib.global.scope().iter() {
-        if same_item(b, v) {
+        if same_item(lib, b, v) {
             return Some(format!("{BASE}/{}/{name}/", b.category()?.name()));
         }
     }
     for (name, b) in lib.math.scope().iter() {
-        if same_item(b, v) {
+        if same_item(lib, b, v) {
             return Some(format!("{BASE}/{}/{name}/", b.category().map_or("math", |c| c.name())));
         }
     }
     for (mname, mb) in lib.global.scope().iter() {
-        let Value::Module(m) = mb.read() else { continue };
+        let Some(Value::Module(m)) = read_binding(lib, mb) else { continue };
         let cat = mb.category()?.name();
         for (name, b) in m.scope().iter() {
-            if same_item(b, v) {
+            if same_item(lib, b, v) {
                 // Modules named like their category (`pdf`, `html`) have a page per item; others (`calc`) one page with anchors.
                 return Some(if mname.as_str() == cat { format!("{BASE}/{cat}/{name}/") } else { format!("{BASE}/{cat}/{mname}/#functions-{name}") });
             }
@@ -2087,7 +2120,7 @@ struct Binder<'a> {
 }
 
 fn is_trivia(k: SyntaxKind) -> bool {
-    matches!(k, SyntaxKind::Space | SyntaxKind::LineComment | SyntaxKind::BlockComment)
+    matches!(k, SyntaxKind::SpaceNoNewline | SyntaxKind::SpaceWithNewline | SyntaxKind::LineComment | SyntaxKind::BlockComment)
 }
 
 fn is_ident(k: SyntaxKind) -> bool {
@@ -2311,7 +2344,7 @@ impl Binder<'_> {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_syntax_bindings(text: TbStr) -> TbBytes {
     let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };
-    let src = Source::detached(text);
+    let src = detached_source(text);
     let mut b = Binder { src: &src, out: Bindings::default() };
     let root = LinkedNode::new(src.root());
     stacker::grow(32 << 20, || b.walk(&root, src.text().len()));
@@ -2330,7 +2363,7 @@ struct Formatted {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_format(text: TbStr, start16: u32, end16: u32, whole: bool, width: u32, indent: u32) -> TbBytes {
     let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };
-    let src = Source::detached(text);
+    let src = detached_source(text);
     let cfg = typstyle_core::Config::new().with_width(width as usize).with_tab_spaces(indent as usize);
     let ts = typstyle_core::Typstyle::new(cfg);
     let out = stacker::grow(32 << 20, || {
@@ -2431,8 +2464,8 @@ fn signature_help(w: &TbWorld, src: &Source, cursor: usize) -> Option<SignatureH
         let (name, docs, positional, named, variadic) = match &p {
             ParamInfo::Native(n) => (n.name.to_string(), n.docs.to_string(), n.positional, n.named, n.variadic),
             ParamInfo::Closure(c) => match &c.v {
-                ClosureParamInfo::Pos { name } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, false),
-                ClosureParamInfo::Sink { name } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, true),
+                ClosureParamInfo::Pos { name, .. } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, false),
+                ClosureParamInfo::Sink { name, .. } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, true),
                 ClosureParamInfo::Named { name, .. } => (name.to_string(), String::new(), false, true, false),
             },
             ParamInfo::Plugin => ("args".to_string(), String::new(), true, false, true),
@@ -2600,7 +2633,7 @@ fn table_args(text: &str, args: &LinkedNode, callee: &str, in_header: bool) -> R
     let (mut named, mut cells, mut header, mut closed) = (vec![], vec![], None, false);
     for c in args.children() {
         match c.kind() {
-            SyntaxKind::LeftParen | SyntaxKind::Comma | SyntaxKind::Space | SyntaxKind::Parbreak => {}
+            SyntaxKind::LeftParen | SyntaxKind::Comma | SyntaxKind::SpaceNoNewline | SyntaxKind::SpaceWithNewline | SyntaxKind::Parbreak => {}
             SyntaxKind::RightParen => closed = true,
             SyntaxKind::LineComment | SyntaxKind::BlockComment => return Err("comments between the arguments would be lost".into()),
             _ if closed => return Err(TRAILING.into()),
@@ -2817,11 +2850,11 @@ pub struct TbSymbol {
     emoji: bool,
 }
 
-fn collect_symbols(prefix: &str, module: &typst::foundations::Module, emoji: bool, out: &mut Vec<(String, String, bool)>) {
+fn collect_symbols(lib: &Library, prefix: &str, module: &typst::foundations::Module, emoji: bool, out: &mut Vec<(String, String, bool)>) {
     for (name, binding) in module.scope().iter() {
         let full = format!("{prefix}{name}");
-        match binding.read() {
-            Value::Symbol(sym) => {
+        match read_binding(lib, binding) {
+            Some(Value::Symbol(sym)) => {
                 for (mods, text, deprecated) in sym.variants() {
                     if deprecated.is_some() {
                         continue;
@@ -2834,7 +2867,7 @@ fn collect_symbols(prefix: &str, module: &typst::foundations::Module, emoji: boo
                     out.push((n, text.to_string(), emoji));
                 }
             }
-            Value::Module(m) => collect_symbols(&format!("{full}."), m, emoji, out),
+            Some(Value::Module(m)) => collect_symbols(lib, &format!("{full}."), m, emoji, out),
             _ => {}
         }
     }
@@ -2843,11 +2876,11 @@ fn collect_symbols(prefix: &str, module: &typst::foundations::Module, emoji: boo
 fn symbols() -> &'static [(String, String, bool)] {
     static LIST: std::sync::OnceLock<Vec<(String, String, bool)>> = std::sync::OnceLock::new();
     LIST.get_or_init(|| {
-        let lib = Library::default();
+        let lib = std_library();
         let mut out = Vec::new();
         for (module, emoji) in [("sym", false), ("emoji", true)] {
-            if let Some(Value::Module(m)) = lib.global.scope().get(module).map(|b| b.read()) {
-                collect_symbols("", m, emoji, &mut out);
+            if let Some(Value::Module(m)) = lib.global.scope().get(module).and_then(|b| read_binding(&lib, b)) {
+                collect_symbols(&lib, "", m, emoji, &mut out);
             }
         }
         out
@@ -2961,11 +2994,14 @@ pub unsafe extern "C" fn tb_bib_free(b: *mut TbBib) {
 }
 
 #[cfg(test)]
+mod engine_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     fn bindings(text: &str) -> serde_json::Value {
-        let src = Source::detached(text);
+        let src = detached_source(text);
         let mut b = Binder { src: &src, out: Bindings::default() };
         b.walk(&LinkedNode::new(src.root()), text.len());
         serde_json::to_value(&b.out).unwrap()

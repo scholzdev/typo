@@ -14,9 +14,9 @@ public enum QuickFixes {
     }
 
     static func kind(of message: String) -> Kind? {
-        if message.hasPrefix("unknown variable: ") {
-            let name = message.dropFirst("unknown variable: ".count).trimmingCharacters(in: .whitespaces)
-            return name.isEmpty ? nil : .unknownVariable(name)
+        if message.hasPrefix("unknown variable `"), message.hasSuffix("`") {
+            let name = message.dropFirst("unknown variable `".count).dropLast()
+            return name.isEmpty || name.contains("`") ? nil : .unknownVariable(String(name))
         }
         if let name = missingFont(in: message) { return .unknownFont(name) }
         if message.hasPrefix("file not found") { return .fileNotFound }

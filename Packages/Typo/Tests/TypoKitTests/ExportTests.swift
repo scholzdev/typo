@@ -150,10 +150,11 @@ import TypoTestSupport
 }
 
 struct EngineVersionsTests {
-    @Test func matchBridgeManifest() throws {
-        let manifest = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../bridge/Cargo.toml")
-        let text = try String(contentsOf: manifest, encoding: .utf8)
-        #expect(text.contains("\ntypst = \"\(EngineVersions.typst)\""))
-        #expect(text.contains("\ntypstyle-core = \"\(EngineVersions.typstyle)\""))
+    /// The bridge builds the Typst fork, whose typstyle-core is vendored from typstyle `EngineVersions.typstyle`.
+    @Test func matchBridgeLockfile() throws {
+        let lock = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../bridge/Cargo.lock")
+        let text = try String(contentsOf: lock, encoding: .utf8)
+        #expect(text.contains("\nname = \"typst\"\nversion = \"\(EngineVersions.typst)\"\nsource = \"git+https://github.com/scholzdev/typst"))
+        #expect(text.contains("\nname = \"typstyle-core\"\nversion = \"\(EngineVersions.typst)\"\nsource = \"git+https://github.com/scholzdev/typst"))
     }
 }

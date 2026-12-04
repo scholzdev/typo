@@ -37,11 +37,11 @@ import TypoTestSupport
         func d(_ m: String, _ origin: Diagnostic.Origin? = nil) -> Diagnostic {
             Diagnostic(id: 0, severity: .error, message: m, hints: [], origin: origin ?? .project(Location(file: Self.main, range: NSRange(location: 0, length: 1))))
         }
-        #expect(QuickFixes.mayFix(d("unknown variable: foo")))
+        #expect(QuickFixes.mayFix(d("unknown variable `foo`")))
         #expect(QuickFixes.mayFix(d("label `<x>` does not exist in the document")))
         #expect(QuickFixes.mayFix(d("file not found (searched at /tmp/a.png)")))
         #expect(!QuickFixes.mayFix(d("expected expression")))
-        #expect(!QuickFixes.mayFix(d("unknown variable: foo", .detached)))
+        #expect(!QuickFixes.mayFix(d("unknown variable `foo`", .detached)))
     }
 
     @Test func unknownLabelChangesToClosest() async throws {
