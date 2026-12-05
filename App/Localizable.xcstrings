@@ -3065,16 +3065,6 @@
         }
       }
     },
-    "Bring the preview back to the project window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschau zurück in das Projektfenster holen"
-          }
-        }
-      }
-    },
     "Browse Fonts…" : {
       "localizations" : {
         "de" : {
@@ -11189,16 +11179,6 @@
         }
       }
     },
-    "Open the preview in its own window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschau in eigenem Fenster öffnen"
-          }
-        }
-      }
-    },
     "Opens Open Quickly to show a project file in a new tab." : {
       "localizations" : {
         "de" : {
@@ -11807,16 +11787,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Präfix"
-          }
-        }
-      }
-    },
-    "Present the pages full screen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seiten im Vollbild präsentieren"
           }
         }
       }
@@ -13921,32 +13891,12 @@
         }
       }
     },
-    "Share PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF teilen"
-          }
-        }
-      }
-    },
     "Share PDF…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF teilen …"
-          }
-        }
-      }
-    },
-    "Share the PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PDF teilen"
           }
         }
       }
