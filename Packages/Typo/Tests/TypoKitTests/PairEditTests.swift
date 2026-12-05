@@ -44,11 +44,11 @@ struct PairEditTests {
         }
     }
 
-    @Test func stepOverOnlyAutoInsertedAdjacentCloser() {
+    @Test func stepOverAdjacentCloser() {
         #expect(decide(")", "(x)", caret(2), auto: [2]) == .stepOver)
-        #expect(decide(")", "(x)", caret(2), auto: []) == .none)              // typed by hand: insert normally
-        #expect(decide(")", "(x)", caret(2), auto: [5]) == .none)             // not adjacent
-        #expect(decide(")", "(x)y", caret(2), auto: [3]) == .none)            // closer is not directly after the caret
+        #expect(decide(")", "(x)", caret(2), auto: []) == .stepOver)          // typed by hand or by a completion
+        #expect(decide("\"", "f(\"\")", caret(3), .code, auto: []) == .none)  // untracked quote: insert normally
+        #expect(decide(")", "(xy)", caret(2), auto: []) == .none)             // closer is not directly after the caret
         #expect(decide("\"", "f(\"\")", caret(3), .code, auto: [3]) == .stepOver)
         #expect(decide("]", "(x)", caret(2), auto: [2]) == .none)             // a different closer
     }
