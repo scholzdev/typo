@@ -60,10 +60,16 @@ public enum PairEdit {
 
     /// Backspace with the caret in an empty pair deletes both characters: always for brackets, and for
     /// quotes and `$` only when auto-inserted (`"a"|"b"` touches two strings, not one pair).
+    /// Right after an empty bracket pair (`len()|`) it deletes both too, so no lone `(` is left behind.
     public static func decideBackspace(text: String, selection: NSRange, autoInserted: Set<Int>, marked: Bool = false, enabled: Bool = true) -> PairAction {
         let ns = text as NSString
         let p = selection.location
-        guard enabled, !marked, selection.length == 0, p > 0, p < ns.length,
+        guard enabled, !marked, selection.length == 0 else { return .none }
+        if p >= 2, let close = ns.substring(with: NSRange(location: p - 1, length: 1)).first, closers.contains(close),
+           let open = ns.substring(with: NSRange(location: p - 2, length: 1)).first, pairs[open] == close {
+            return .edit(range: NSRange(location: p - 2, length: 2), replacement: "", selection: NSRange(location: p - 2, length: 0), autoCloser: nil)
+        }
+        guard p > 0, p < ns.length,
               let open = ns.substring(with: NSRange(location: p - 1, length: 1)).first,
               let close = pairs[open], String(close) == ns.substring(with: NSRange(location: p, length: 1)),
               closers.contains(close) || autoInserted.contains(p) else { return .none }
