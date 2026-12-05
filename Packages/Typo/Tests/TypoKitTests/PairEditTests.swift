@@ -34,6 +34,16 @@ struct PairEditTests {
                 .edit(range: NSRange(location: 0, length: 2), replacement: "$ab$", selection: NSRange(location: 1, length: 2), autoCloser: nil))
     }
 
+    @Test func markupMarkersWrapASelection() {
+        let sel = NSRange(location: 3, length: 2)
+        for m in ["*", "_", "`"] {
+            #expect(decide(m, "ab cd", sel, .markup) ==
+                    .edit(range: sel, replacement: "\(m)cd\(m)", selection: NSRange(location: 4, length: 2), autoCloser: nil))
+            #expect(decide(m, "ab cd", sel, .code) == .none)          // multiplication, identifiers: typed as is
+            #expect(decide(m, "ab cd", caret(3), .markup) == .none)   // without a selection nothing is paired
+        }
+    }
+
     @Test func stepOverOnlyAutoInsertedAdjacentCloser() {
         #expect(decide(")", "(x)", caret(2), auto: [2]) == .stepOver)
         #expect(decide(")", "(x)", caret(2), auto: []) == .none)              // typed by hand: insert normally

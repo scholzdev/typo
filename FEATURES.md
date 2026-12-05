@@ -24,6 +24,7 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
   - `#names` from other files with auto-import.
 - Snippets.
 - Return continues a list (`-`, `+`, `/`, `1.` counts on); Return on an empty item ends it.
+- Typing `*`, `_` or a backtick over a selection in markup wraps it.
 - Multi-cursor with blinking (⌘D, ⌃⌘G, ⌃⇧↑/↓).
 - Vim mode with an Xcode-style mode capsule and key hints.
 - Minimap with the scroller next to it on the right.
