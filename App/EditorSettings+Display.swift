@@ -27,7 +27,7 @@ enum DisplaySettings {
     static var formatOnComplete: Bool { d.object(forKey: SettingsKey.formatOnComplete) as? Bool ?? false }
     static var highlightOccurrences: Bool { d.object(forKey: SettingsKey.highlightOccurrences) as? Bool ?? true }
     static var occurrenceDelay: Double { d.object(forKey: SettingsKey.occurrenceDelay) as? Double ?? 0.25 }
-    static var overscroll: CGFloat { ["small": 0.25, "medium": 0.5, "large": 0.75][d.string(forKey: SettingsKey.overscroll) ?? ""] ?? 0 }
+    static var overscroll: CGFloat { ["none": 0, "small": 0.25, "large": 0.75][d.string(forKey: SettingsKey.overscroll) ?? ""] ?? 0.5 }   // Xcode's default is half
     static var wrapLines: Bool { d.object(forKey: SettingsKey.wrapLines) as? Bool ?? true }
     static var wrapIndent: Int { d.object(forKey: SettingsKey.wrapIndent) as? Int ?? 0 }
     static var formatWidth: Int { d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80 }
@@ -43,7 +43,6 @@ struct DisplayState {
     struct PendingFormat { weak var buffer: Buffer?; let start: Int; let tail: Int }   // tail: characters after the insertion
     var folding = true
     var wraps = true
-    var overscroll: CGFloat = 0                                  // the bottom inset last applied
     var observing = false
     var occurrences: Task<Void, Never>?
     var pendingFormat: PendingFormat?
@@ -128,22 +127,19 @@ extension EditorView.Coordinator {
 
     // MARK: Overscroll
 
-    /// Extra scrollable space below the last line, as a share of the visible height; none while typewriter scrolling in
-    /// Focus Mode already gives half a screen. The automatic top inset is kept as it was.
+    /// Room below the last line, as Xcode's source editor computes it: a share of the visible height, and from three
+    /// quarters on one line less, so the last line stays on screen. None while typewriter scrolling in Focus Mode
+    /// already gives half a screen.
     func applyOverscroll() {
-        guard let scroll = textView?.enclosingScrollView else { return }
+        guard let tv = textView as? EditorTextView, let scroll = tv.enclosingScrollView else { return }
         let typewriter = layout?.focus == true && UserDefaults.standard.bool(forKey: SettingsKey.typewriter)
-        let bottom = typewriter ? 0 : floor(scroll.contentSize.height * DisplaySettings.overscroll)
-        guard bottom != display.overscroll else { return }
-        display.overscroll = bottom
-        let top = scroll.contentInsets.top
-        if bottom == 0 {
-            scroll.contentInsets = NSEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
-            scroll.automaticallyAdjustsContentInsets = true
-        } else {
-            scroll.automaticallyAdjustsContentInsets = false
-            scroll.contentInsets = NSEdgeInsets(top: top, left: 0, bottom: bottom, right: 0)
-        }
+        let share = typewriter ? 0 : DisplaySettings.overscroll
+        let visible = scroll.contentView.bounds.height - scroll.contentInsets.top - scroll.contentInsets.bottom
+        var room = visible * share
+        if share >= 0.75, let font = tv.font { room -= ceil(font.ascender - font.descender + font.leading) }
+        let bottom = max(0, floor(room))
+        guard bottom != tv.overscroll else { return }
+        tv.setMargins(tv.margins, overscroll: bottom)
     }
 
     // MARK: Instances of the selected symbol

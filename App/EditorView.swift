@@ -40,6 +40,30 @@ final class EditorTextView: NSTextView {
         onViewportLayout?()
     }
 
+    // MARK: Overscroll (as in Xcode, where it is part of the source editor's content view): the room below the last
+    // line belongs to the text view, so the last line can scroll up and a click or a drag there reaches the text.
+
+    /// The margins around the text, as the layout asks for them.
+    private(set) var margins = NSSize(width: 4, height: 8)
+    /// The extra room below the bottom margin.
+    private(set) var overscroll: CGFloat = 0
+
+    /// The inset is symmetric, so it takes half the overscroll and the origin moves back up by that half.
+    func setMargins(_ margins: NSSize, overscroll: CGFloat) {
+        self.margins = margins
+        self.overscroll = overscroll
+        let inset = NSSize(width: margins.width, height: margins.height + overscroll / 2)
+        if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    override var textContainerOrigin: NSPoint {
+        let origin = super.textContainerOrigin
+        return NSPoint(x: origin.x, y: origin.y - overscroll / 2)
+    }
+
+    /// The bottom of the last line's margin, where the overscroll room starts.
+    var textBottom: CGFloat { bounds.maxY - overscroll - margins.height }
+
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
         let p = convert(event.locationInWindow, from: nil)
@@ -366,7 +390,7 @@ struct EditorView: NSViewRepresentable {
         tv.autoresizingMask = [.width]
         tv.isVerticallyResizable = true
         tv.textContainer?.widthTracksTextView = true
-        tv.textContainerInset = NSSize(width: 4, height: 8)
+        tv.setMargins(NSSize(width: 4, height: 8), overscroll: 0)
         tv.isRichText = false
         tv.usesFontPanel = false                 // bold, italic and underline write Typst markup, never font traits
         tv.allowsUndo = true
@@ -1141,7 +1165,16 @@ final class LineNumberRuler: NSRulerView {
         lastCaretLine = caretLine
         let origin = tv.textContainerOrigin
         drawFoldRibbon(tv, tlm, tcs, viewport: viewport)
+        func drawNumber(_ line: Int, y: CGFloat) {
+            let shown = relative == .off || (line == caretLine && relative == .hybrid) ? line : abs(line - caretLine)
+            let label = "\(shown)" as NSString
+            let style = line == caretLine ? current : attrs
+            let size = label.size(withAttributes: style)
+            label.draw(at: NSPoint(x: ruleThickness - size.width - 16, y: y), withAttributes: style)   // 16: the fold ribbon
+        }
+        var last: NSTextLayoutFragment?
         tlm.enumerateTextLayoutFragments(from: viewport.location, options: [.ensuresLayout]) { fragment in
+            last = fragment
             let start = tcs.offset(of: fragment.rangeInElement.location)
             let line = self.lineNumber(at: min(start, text.length), in: text)
             let y = self.convert(NSPoint(x: 0, y: fragment.layoutFragmentFrame.minY + origin.y), from: tv).y
@@ -1155,12 +1188,15 @@ final class LineNumberRuler: NSRulerView {
             self.drawNoteMark(at: start, y: y + lineTop, height: fragment.textLineFragments.first?.typographicBounds.height ?? 0)
             self.drawGitMark(line: line, start: start, end: tcs.offset(of: fragment.rangeInElement.endLocation), y: y, height: fragment.layoutFragmentFrame.height)
             guard self.showsNumbers else { return y < self.bounds.maxY }
-            let shown = self.relative == .off || (line == caretLine && self.relative == .hybrid) ? line : abs(line - caretLine)
-            let label = "\(shown)" as NSString
-            let style = line == caretLine ? current : attrs
-            let size = label.size(withAttributes: style)
-            label.draw(at: NSPoint(x: self.ruleThickness - size.width - 16, y: y + lineTop), withAttributes: style)   // 16: the fold ribbon
+            drawNumber(line, y: y + lineTop)
             return y < self.bounds.maxY
+        }
+        // The empty line after a final line break has a number too, as in Xcode.
+        if showsNumbers, text.length == 0 || text.character(at: text.length - 1) == 0x0A, let last,
+           tcs.offset(of: last.rangeInElement.endLocation) >= text.length {
+            let extra = last.textLineFragments.last.flatMap { $0.characterRange.length == 0 ? $0.typographicBounds.minY : nil }
+            let y = convert(NSPoint(x: 0, y: last.layoutFragmentFrame.minY + origin.y), from: tv).y
+            drawNumber(lineNumber(at: text.length, in: text), y: y + (extra ?? last.layoutFragmentFrame.height))
         }
         layoutRainbow(tv, tcs, viewport: viewport)
     }
