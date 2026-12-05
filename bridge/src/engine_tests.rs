@@ -187,6 +187,10 @@ fn completes_fork_syntax() {
 
     let calc = f.completions("main.typ", "#calc.");
     assert!(calc.iter().any(|(_, l)| l == "max"), "calc functions: {calc:?}");
+
+    // An argument that takes any value offers the variables in scope.
+    let any = f.completions("main.typ", "#let people = (1, 2)\n#repr(pe");
+    assert!(any.iter().any(|(_, l)| l == "people"), "variables in an any argument: {any:?}");
 }
 
 #[test]
