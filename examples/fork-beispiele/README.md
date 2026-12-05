@@ -52,6 +52,12 @@ macOS-Systemschriften: _Hiragino Mincho ProN_ (Ruby, Warichu), _Geeza Pro_
 | Benachbarte Funktionsdefinitionen rufen sich gegenseitig auf | `01-sprache.typ` | Abschnitt 14; der Hinweis „only defined later“ nur als Code-Kommentar |
 | `log`, `warn` und Diagnose-Stufe Info | `01-sprache.typ` | Abschnitt 15 |
 | CLI-Filter `--logs project\|all\|none` | `01-sprache.typ` | Abschnitt 15, Befehle unten |
+| `unset` für eigene Typen (einzelne Felder oder alle) | `01b-sprache-neu.typ` | Abschnitt 1 |
+| `if let` und `while let`, Kurzform `if let a.b` | `01b-sprache-neu.typ` | Abschnitt 2; ein einfacher Name passt nicht auf `none` |
+| `try`/`catch` mit Fehler-Dictionary (`message`, `hints`, `errors`) | `01b-sprache-neu.typ` | Abschnitt 3 |
+| `??`, `?.` und optionale Typen `T?` | `01b-sprache-neu.typ` | Abschnitt 4 |
+| Rückgabetypen mit `->` bei `let`-Funktionen | `01b-sprache-neu.typ` | Abschnitt 5 |
+| Enums mit `let enum` (Varianten, Methoden, `match`, Felder, Set/Unset/Show) | `01b-sprache-neu.typ` | Abschnitt 6 |
 
 ```sh
 typst compile --root . 01-sprache.typ               # drei note: und eine Warnung

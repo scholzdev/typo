@@ -27,6 +27,10 @@ Dateien selbst. Fertige Ergebnisse liegen in `ausgabe/`.
     `01-sprache-modul.typ`), Typen zur Laufzeit, `revoke`, `unset`,
     `within`, `freeze`, sich gegenseitig aufrufende Funktionen, `log`/`warn`/Info
   ],
+  ..bereich("01b-sprache-neu.typ")[
+    `unset` für eigene Typen, `if let`/`while let`, `try`/`catch`, `??`,
+    `?.`, optionale Typen `T?`, Rückgabetypen, Enums mit `let enum`
+  ],
   ..bereich("02-layout.typ")[
     Umflossene Gleitobjekte, Initialen (`drop-cap`), Endnoten, verkettete
     Textrahmen (`chain`), `overlay`, Pfeilspitzen an Linien und Kurven
