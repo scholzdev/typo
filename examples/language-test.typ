@@ -8,7 +8,7 @@
 #enum kind(info, error)
 
 // 2. Signature help: put the cursor inside the parentheses of `greet(`.
-//    CHECK: `name: str`, `loud: bool = false` (with `=`, not `loud: false`).
+//    CHECK: `_ name: str`, `loud: bool = false` (with `=`, not `loud: false`).
 #let greet(_ name: str, loud: bool = false) -> str = if loud { upper(name) } else { name }
 #greet("ada", loud: true)
 
@@ -38,5 +38,31 @@
 // 9. Old syntax: remove the comment marker. CHECK: the error "`let` cannot declare a type" with a hint.
 // #let type old(x) = {}
 
-// 10. Formatting (Typo's format command). CHECK: `type`, `enum` and `x: T = d` stay valid.
+// 10. Formatting (Typo's format command). CHECK: `type`, `enum`, `_ x: T` and `x: T = d` stay valid.
 #kind.error #(kind.info is kind)
+
+// 11. Parameters: a typed parameter is named, `_` makes it positional, `T?` may be left out.
+//     CHECK: the preview shows "Ada / Dr. Ada (36) / Alan".
+#let person(_ name: str, age: int?, title: str = "") = [#title #name #if age != none [(#age)]]
+#person("Ada") / #person("Ada", title: "Dr.", age: 36) / #person(name: "Alan")
+
+// 12. Signature help in `person(` above. CHECK: `_ name: str`, `age: int?`, `title: str = ""`.
+//     Completion after `#person("Ada", `: CHECK `age` and `title`, not `name`.
+
+// 13. A required named parameter: remove one comment marker at a time.
+//     CHECK: both give "missing argument: size" with the hint "pass it by name, as in `size: ..`".
+#let square-of(size: length) = box(width: size, height: size, fill: aqua)
+#square-of(size: 8pt)
+// #square-of()
+// #square-of(1cm)
+
+// 14. Wrong declarations: remove the comment marker. CHECK: "a parameter with a default is named",
+//     hint "remove the `_`".
+// #let f(_ a = 1) = a
+
+// 15. Custom type fields follow the same rules. CHECK: the preview shows "Ada: Dr.".
+#type member(_ name: str, title: str?) {
+  show: it => [#it.name: #it.title]
+}
+#set member(title: "Dr.")
+#member("Ada")
