@@ -191,6 +191,11 @@ fn completes_fork_syntax() {
     // An argument that takes any value offers the variables in scope.
     let any = f.completions("main.typ", "#let people = (1, 2)\n#repr(pe");
     assert!(any.iter().any(|(_, l)| l == "people"), "variables in an any argument: {any:?}");
+
+    // A field accessor offers the fields of the collection's elements.
+    let fields = f.completions("main.typ", "#let people = ((name: \"a\", age: 1),)\n#repr(people.map(.");
+    let labels: Vec<&str> = fields.iter().map(|(_, l)| l.as_str()).collect();
+    assert!(labels.contains(&"name") && labels.contains(&"age"), "accessor fields: {labels:?}");
 }
 
 #[test]
