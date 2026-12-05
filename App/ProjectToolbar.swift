@@ -91,8 +91,8 @@ struct ProjectToolbar: ToolbarContent {
             // With the navigator open these two come from its column (ProjectView), which keeps them next to the traffic lights.
             // Hidden rather than left out: adding and removing items rebuilt the whole toolbar, and its right side flickered.
             NavigatorToggles(layout: layout, assistant: assistant, actions: actions)
-                .hidden(layout.columns != .detailOnly)
-            if layout.columns == .detailOnly { ToolbarSpacer(.fixed, placement: .navigation) }
+                .hidden(layout.navigatorVisible)
+            if !layout.navigatorVisible { ToolbarSpacer(.fixed, placement: .navigation) }
             ToolbarItemGroup(placement: .navigation) {
                 Button("Go Back", systemImage: "chevron.left") { project.goBack() }
                     .disabled(!project.navigationHistory.canGoBack).help("Go back")
@@ -129,9 +129,9 @@ struct ProjectToolbar: ToolbarContent {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
-                Toggle("Preview", systemImage: "rectangle.righthalf.inset.filled", isOn: Binding(get: { layout.showPreview }, set: { layout.showPreview = $0 }))
+                Toggle("Preview", systemImage: "rectangle.righthalf.inset.filled", isOn: Binding(get: { layout.visiblePanels.contains(.preview) }, set: { _ in layout.toggle(.preview) }))
                     .help("Show or hide the preview")
-                Toggle("Inspector", systemImage: "sidebar.trailing", isOn: Binding(get: { layout.showInspector }, set: { layout.showInspector = $0 }))
+                Toggle("Inspector", systemImage: "sidebar.trailing", isOn: Binding(get: { layout.visiblePanels.contains(.inspector) }, set: { _ in layout.toggle(.inspector) }))
                     .help("Show or hide the inspector")
             }
         }
@@ -154,10 +154,10 @@ struct NavigatorToggles: ToolbarContent {
     }
 
     private func shows(_ mode: AssistantModel.Mode) -> Binding<Bool> {
-        Binding { layout.columns != .detailOnly && assistant.mode == mode } set: { _ in
-            let visible = layout.columns != .detailOnly
-            if assistant.mode != mode { assistant.toggle(editor: actions) } else if visible { withAnimation { layout.columns = .detailOnly }; return }
-            if !visible { withAnimation { layout.columns = .all } }
+        Binding { layout.navigatorVisible && assistant.mode == mode } set: { _ in
+            let visible = layout.navigatorVisible
+            if assistant.mode != mode { assistant.toggle(editor: actions) } else if visible { withAnimation { layout.toggle(.navigator) }; return }
+            if !visible { withAnimation { layout.toggle(.navigator) } }
         }
     }
 }

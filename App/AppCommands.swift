@@ -238,7 +238,7 @@ struct AppCommand: Identifiable {
              AppCommand(menu: "View", title: "Split Editor", systemImage: "rectangle.split.2x1", shortcut: KeyboardShortcut("t", modifiers: [.command, .control]),
                         isEnabled: !(layout == nil || project == nil || layout?.focus == true), isOn: layout?.split ?? false) { if let project { layout?.toggleSplit(in: project) } },
              AppCommand(menu: "View", title: "Show Inspector", systemImage: "sidebar.trailing", shortcut: KeyboardShortcut("0", modifiers: [.command, .option]),
-                        isEnabled: layout != nil, isOn: layout?.showInspector ?? false) { layout?.showInspector.toggle() },
+                        isEnabled: layout != nil, isOn: layout?.visiblePanels.contains(.inspector) ?? false) { layout?.toggle(.inspector) },
              AppCommand(menu: "View", title: "Bottom Area", systemImage: "rectangle.bottomthird.inset.filled", shortcut: KeyboardShortcut("y", modifiers: [.command, .shift]),
                         isEnabled: layout != nil, isOn: layout?.bottom.isShown ?? false) { layout?.bottom.isShown.toggle() },
              AppCommand(menu: "View", title: "Minimap", systemImage: "sidebar.right", isOn: MinimapSetting.shared.isOn) { MinimapSetting.shared.isOn.toggle() },

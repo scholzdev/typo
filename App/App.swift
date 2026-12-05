@@ -161,7 +161,7 @@ struct ProjectWindow: View {
                 ProgressView()
             }
         }
-        .frame(minWidth: 900, minHeight: 500)
+        .frame(minWidth: PanelLayout.editorMinimum, minHeight: 500)     // side panels collapse before the editor narrows
         .task(id: id) {
             do {
                 let p = try await Project.open(id, recents: recents, textFileSettings: FilePreferences.current)

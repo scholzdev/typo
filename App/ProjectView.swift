@@ -32,7 +32,7 @@ struct ProjectView: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $layout.columns) {
+        NavigationSplitView(columnVisibility: $layout.columnVisibility) {
             // One container with one width: the two contents must not resize the column (and with it the editor) when they swap.
             ZStack {
                 if assistant.mode == .assistant { AssistantConversationList(model: assistant) } else { SidebarView(project: project, model: sidebar, files: files) }
@@ -41,10 +41,11 @@ struct ProjectView: View {
             .frame(minWidth: 280, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .navigationSplitViewColumnWidth(min: 300, ideal: 300, max: 440)
                 .toolbar(removing: .sidebarToggle)
-                .toolbar { NavigatorToggles(layout: layout, assistant: assistant, actions: actions, placement: .automatic).hidden(layout.focus || layout.columns == .detailOnly) }
+                .toolbar { NavigatorToggles(layout: layout, assistant: assistant, actions: actions, placement: .automatic).hidden(layout.focus || !layout.navigatorVisible) }
         } detail: {
             // Two panes in one detail column, so the preview can leave the window (pop-out) without rebuilding the editor.
-            SplitPanes(autosaveName: "Tympan.split.\(project.id.raw)", showsTrailing: !project.preview.isPoppedOut && !layout.focus && layout.showPreview && assistant.mode != .assistant,
+            SplitPanes(autosaveName: "Tympan.split.\(project.id.raw)", showsTrailing: layout.visiblePanels.contains(.preview),
+                       leadingMin: layout.editorMinimum, trailingMin: PanelLayout.width(of: .preview),
                        leading: ZStack {
                            // The editor stays alive under the conversation, so switching back keeps its state.
                            // Hidden, not just covered: the text view's AppKit drawing (the format guide) showed through.
@@ -54,12 +55,13 @@ struct ProjectView: View {
                            if assistant.mode == .assistant { AssistantChatView(model: assistant) }
                        },
                        trailing: PreviewPane(project: project, popOut: popOut, editorBottom: layout.bottom))
-            .inspector(isPresented: Binding(get: { layout.showInspector && layout.inspectorFits && !layout.focus },
-                                            set: { if !layout.focus, layout.inspectorFits { layout.showInspector = $0 } })) {
+            .inspector(isPresented: Binding(get: { layout.visiblePanels.contains(.inspector) },
+                                            set: { if !$0, layout.visiblePanels.contains(.inspector) { layout.showInspector = false } })) {
                 InspectorView(project: project, sidebar: sidebar, actions: actions, tables: tables, browseFonts: { layout.library = .fonts })
             }
         }
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { layout.collapseInspector(forWidth: $0) }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { layout.windowWidth = $0 }
+        .onChange(of: !project.preview.isPoppedOut && assistant.mode != .assistant, initial: true) { layout.previewAvailable = $1 }
         .onChange(of: project.selectionRequests) { sidebar.quickLook = nil }
         .onChange(of: lintHints, initial: true) { project.lintEnabled = lintHints }
         .onChange(of: AccessibilityChecks.enabled(accessibilityChecks, target: exportTarget), initial: true) { project.accessibilityChecks = $1 }
@@ -223,6 +225,7 @@ struct EditorPane: View {
         let showsBar = (sidebar.quickLook == nil && shownBuffer != nil && !showsBibForm) || (layout.split && !layout.focus)
         let bottomBar = EditorBottomBar(project: project, actions: actions, tables: tables, sidebar: sidebar, layout: layout)
         let panes = SplitPanes(autosaveName: "Tympan.editorSplit.\(project.id.raw)", showsTrailing: layout.split && !layout.focus,
+                               leadingMin: PanelLayout.splitPaneMinimum, trailingMin: PanelLayout.splitPaneMinimum,
                                leading: leading, trailing: SecondEditorPane(project: project, tables: tables, actions: actions, layout: layout))
         panes.safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {

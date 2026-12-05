@@ -43,19 +43,83 @@ extension FocusedValues {
     var columns: NavigationSplitViewVisibility = .automatic
     /// The toolbar's preview toggle; the pop-out hides the pane independently.
     var showPreview = true
-    /// The inspector column (⌥⌘0), remembered across launches. It closes when the window gets too narrow for it.
+    /// The inspector column (⌥⌘0), remembered across launches.
     var showInspector = UserDefaults.standard.bool(forKey: "inspector.shown") { didSet { UserDefaults.standard.set(showInspector, forKey: "inspector.shown") } }
-    /// Too narrow a window hides the inspector without forgetting that it is on; it comes back when there is room.
-    var inspectorFits = true
-    func collapseInspector(forWidth width: CGFloat) {
-        let fits = width >= 840 + (columns == .detailOnly ? 0 : 300)
-        if fits != inspectorFits { inspectorFits = fits }
-    }
     @ObservationIgnored private var columnsBeforeFocus: NavigationSplitViewVisibility = .automatic
+
+    // MARK: Panels in a narrow window
+
+    /// `columns`, `showPreview` and `showInspector` say what the user wants. A window too narrow for all of it hides
+    /// panels without forgetting them (see `PanelLayout`), and they come back when there is room again.
+    var windowWidth: CGFloat = 0
+    /// The panel opened last: the last to collapse.
+    var panelPriority: Panel?
+    /// False while the preview is in its own window or the assistant takes the detail column: it needs no room here.
+    var previewAvailable = true
+
+    var wantedPanels: Set<Panel> {
+        guard !focus else { return [] }
+        var s: Set<Panel> = []
+        if columns != .detailOnly { s.insert(.navigator) }
+        if showPreview && previewAvailable { s.insert(.preview) }
+        if showInspector { s.insert(.inspector) }
+        return s
+    }
+
+    var editorMinimum: CGFloat { PanelLayout.editorWidth(split: split && !focus) }
+
+    var visiblePanels: Set<Panel> {
+        windowWidth > 0 ? PanelLayout.visible(windowWidth: windowWidth, wanted: wantedPanels, priority: panelPriority, editor: editorMinimum) : wantedPanels
+    }
+
+    var navigatorVisible: Bool { visiblePanels.contains(.navigator) }
+
+    /// The split view's column state: the user's choice, or no sidebar while the window has no room for it.
+    var columnVisibility: NavigationSplitViewVisibility {
+        get { navigatorVisible ? (columns == .detailOnly ? .all : columns) : .detailOnly }
+        set {
+            if newValue == .detailOnly {
+                if navigatorVisible, windowWidth > 0 { columns = .detailOnly }     // a collapse for lack of room, or before the window has a size, is not the user's choice
+            } else if !navigatorVisible {
+                columns = newValue
+                opened(.navigator)
+            }
+        }
+    }
+
+    /// Shows or hides a panel. One the user wants but the window has no room for counts as hidden, so this opens it.
+    func toggle(_ panel: Panel) {
+        let on = !visiblePanels.contains(panel)
+        switch panel {
+        case .navigator: columns = on ? .all : .detailOnly
+        case .preview: showPreview = on
+        case .inspector: showInspector = on
+        }
+        if on { opened(panel) }
+    }
+
+    /// Opening a panel makes it the last to collapse, and grows a window too narrow for it as far as the screen allows.
+    /// What still does not fit collapses.
+    func opened(_ panel: Panel) {
+        panelPriority = panel
+        growWindow()
+    }
+
+    /// Grows a window too narrow for the wanted panels as far as the screen allows.
+    func growWindow() {
+        let needed = PanelLayout.requiredWidth(wantedPanels, editor: editorMinimum)
+        guard windowWidth > 0, windowWidth < needed, let window = firstText?.window ?? NSApp.keyWindow, let screen = window.screen else { return }
+        let growth = min(needed, screen.visibleFrame.width) - window.frame.width
+        guard growth > 0 else { return }
+        var frame = window.frame
+        frame.size.width += growth
+        frame.origin.x = max(screen.visibleFrame.minX, min(frame.origin.x, screen.visibleFrame.maxX - frame.width))
+        window.setFrame(frame, display: true, animate: true)
+    }
 
     func toggleSplit(in project: Project) {
         split.toggle()
-        if split { ensureSecondFile(in: project) }
+        if split { ensureSecondFile(in: project); growWindow() }
     }
 
     func ensureSecondFile(in project: Project) {
