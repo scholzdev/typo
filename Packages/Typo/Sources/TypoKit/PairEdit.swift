@@ -13,6 +13,8 @@ public enum PairAction: Equatable, Sendable {
 public enum PairEdit {
     static let closers: Set<Character> = [")", "]", "}"]
     static let pairs: [Character: Character] = ["(": ")", "[": "]", "{": "}", "$": "$", "\"": "\""]
+    /// Markup that only wraps a selection: typed alone, `*`, `_` and a backtick stay single (lists, words, code).
+    static let markupWrappers: Set<Character> = ["*", "_", "`"]
 
     /// `autoInserted` holds the locations of closers this editor inserted that are still unchanged.
     public static func decide(typed: String, text: String, selection: NSRange, mode: SyntaxMode,
@@ -32,6 +34,12 @@ public enum PairEdit {
            ns.substring(with: NSRange(location: selection.location - 1, length: 2)) == "$$" {
             return .edit(range: selection, replacement: "  ", selection: NSRange(location: selection.location + 1, length: 0),
                          autoCloser: selection.location + 2)
+        }
+        if markupWrappers.contains(c) {
+            guard mode == .markup, selection.length > 0 else { return .none }
+            let inner = ns.substring(with: selection)
+            return .edit(range: selection, replacement: "\(c)\(inner)\(c)",
+                         selection: NSRange(location: selection.location + 1, length: selection.length), autoCloser: nil)
         }
         guard let closer = pairs[c] else { return .none }
         if c == "$", selection.location > 0, ns.substring(with: NSRange(location: selection.location - 1, length: 1)) == "\\" { return .none }   // `\$`
