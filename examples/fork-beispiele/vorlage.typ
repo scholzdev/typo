@@ -1,7 +1,7 @@
 // Gemeinsame Vorlage für alle Beispieldokumente.
 
 // `seite` ergänzt oder überschreibt die Seiteneinstellungen.
-#let vorlage(titel, seite: (:), body) = {
+#let vorlage(titel, seite = (:), body) = {
   set document(title: titel)
   set page(paper: "a4", margin: 2cm, numbering: "1", ..seite)
   set text(lang: "de", size: 10.5pt)
@@ -16,7 +16,7 @@
 // Zeigt den Quelltext und darunter das Ergebnis.
 // `rahmen: false` setzt das Ergebnis direkt in den Seitenfluss, für
 // Funktionen, die nur dort erlaubt sind (z. B. `page.this`).
-#let zeige(code, rahmen: true, scope: (:)) = {
+#let zeige(code, rahmen = true, scope = (:)) = {
   block(
     width: 100%,
     fill: luma(245),

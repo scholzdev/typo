@@ -90,27 +90,29 @@ Selektor.
 
 = Typhinweise für Parameter und `let`
 
-Parameter und `let`-Bindungen können mit `is` einen Typ angeben. Beim Aufruf
-wird der Wert so umgewandelt, wie es eingebaute Funktionen tun (aus `5` wird
-bei `float` zum Beispiel `5.0`). Passt der Wert nicht, bricht die Übersetzung
-mit einem Fehler an der Aufrufstelle ab. Standardwerte werden schon bei der
-Definition geprüft.
+Parameter und `let`-Bindungen können nach einem Doppelpunkt einen Typ
+angeben: `x: float`. Ein benannter Parameter hat seinen Standardwert nach `=`,
+mit oder ohne Typ: `groesse: length = 8pt`. Beim Aufruf wird der Wert so
+umgewandelt, wie es eingebaute Funktionen tun (aus `5` wird bei `float` zum
+Beispiel `5.0`). Passt der Wert nicht, bricht die Übersetzung mit einem Fehler
+an der Aufrufstelle ab. Standardwerte werden schon bei der Definition
+geprüft.
 
 #zeige(```typ
-#let plakette(inhalt is content, farbe is color | none: none,
-              groesse is length: 8pt) = box(
+#let plakette(inhalt: content, farbe: color | none = none,
+              groesse: length = 8pt) = box(
   fill: farbe, inset: 3pt, text(size: groesse, inhalt),
 )
 
 #plakette[Neu] #plakette("Text", farbe: aqua) #plakette(farbe: yellow, groesse: 12pt)[Groß]
 
-#let als-float(x is float) = x
-#let wert is float = 1
+#let als-float(x: float) = x
+#let wert: float = 1
 
 `als-float(5)` ergibt #repr(als-float(5)) vom Typ #type(als-float(5)), \
 `wert` ist #repr(wert) vom Typ #type(wert).
 
-#let summe(..zahlen is int) = zahlen.pos().sum()
+#let summe(..zahlen: int) = zahlen.pos().sum()
 Summe: #summe(1, 2, 3)
 ```)
 
@@ -122,10 +124,10 @@ gezeigt; der Kommentar gibt die Meldung des Compilers wieder:
 // error: expected length, found integer
 // hint: a length needs a unit - did you mean 2pt?
 
-#let n is int = "a"
+#let n: int = "a"
 // error: expected integer, found string
 
-#let f(x is "links" | "rechts") = x
+#let f(x: "links" | "rechts") = x
 #f("oben")
 // error: expected "links" or "rechts"
 ```
@@ -155,16 +157,16 @@ die Prüfung verneint.
 )
 ```)
 
-= Eigene Typen mit `let type`
+= Eigene Typen mit `type`
 
-`let type name(felder)` definiert einen neuen Typ. Der Name ist zugleich der
-Konstruktor; Felder können Typhinweise und Standardwerte haben. Der Rumpf in
-geschweiften Klammern darf Bindungen (sie werden zu Methoden und Konstanten des
-Typs) und eine Standard-Show-Regel enthalten. Ohne Show-Regel erscheint eine
+`type name(felder)` definiert einen neuen Typ. Der Name ist zugleich der
+Konstruktor; Felder können Typhinweise und Standardwerte haben. Der optionale
+Rumpf in geschweiften Klammern darf Bindungen (sie werden zu Methoden und
+Konstanten des Typs) und eine Standard-Show-Regel enthalten. Ohne Show-Regel erscheint eine
 Instanz als ihre Darstellung, etwa `punkt(x: 3, y: 4)`.
 
 #zeige(```typ
-#let type punkt(x is int | float, y is int | float) = {
+#type punkt(x: int | float, y: int | float) {
   let ursprung = punkt(0, 0)
   let plus(a, b) = punkt(a.x + b.x, a.y + b.y)
   let laenge(p) = calc.sqrt(p.x * p.x + p.y * p.y)
@@ -176,15 +178,20 @@ Instanz als ihre Darstellung, etwa `punkt(x: 3, y: 4)`.
 - `type(a) == punkt`: #(type(a) == punkt), `a is punkt`: #(a is punkt)
 - Methode: `a.laenge()` = #a.laenge()
 - Konstante und Methode des Typs: #a.plus(punkt.ursprung), #punkt.plus(a, a)
+```)
 
-#let type plakette(inhalt, farbe is color: aqua) = {
+Eine Show-Regel ohne Selektor im Rumpf ist die Standard-Show-Regel. Sie
+bestimmt, wie eine Instanz im Dokument aussieht:
+
+#zeige(```typ
+#type plakette(inhalt, farbe: color = aqua) {
   show: it => box(fill: it.farbe, inset: 3pt, radius: 2pt, it.inhalt)
 }
-- Mit Standard-Show-Regel: #plakette[A] #plakette(farbe: yellow)[B]
+#plakette[A] #plakette(farbe: yellow)[B]
 ```)
 
 Ein Feld vom falschen Typ wird wie bei Funktionen abgelehnt, etwa
-`punkt(1, "a")` mit `error: expected integer, found string`.
+`punkt(1, "a")` mit `error: expected integer or float, found string`.
 
 == Eigene Typen aus einem Modul
 
@@ -212,7 +219,7 @@ zurück (Get-Regel), etwa `hinweis.art`. Die Standard-Show-Regel sieht die
 gesetzten Werte.
 
 #zeige(```typ
-#let type hinweis(inhalt, art is "info" | "warnung": "info") = {
+#type hinweis(inhalt, art: "info" | "warnung" = "info") {
   show: it => block(
     fill: if it.art == "info" { aqua.lighten(60%) } else { orange.lighten(50%) },
     inset: 5pt, width: 100%, [*#it.art:* #it.inhalt],
@@ -244,7 +251,7 @@ Standard-Show-Regel, und `typ.where(feld: wert)` wählt nur passende
 Instanzen. Show-Set-Regeln wirken ebenfalls.
 
 #zeige(```typ
-#let type meldung(inhalt, art is "info" | "fehler": "info") = {
+#type meldung(inhalt, art: "info" | "fehler" = "info") {
   show: it => box(stroke: 0.5pt, inset: 3pt, it.inhalt)
 }
 
@@ -267,7 +274,7 @@ Instanzen eigener Typen nehmen an der Introspektion teil: `query` findet sie
 die Instanzen.
 
 #zeige(```typ
-#let type aufgabe(inhalt, punkte is int: 1) = {
+#type aufgabe(inhalt, punkte: int = 1) {
   show: it => block[
     *Aufgabe #context counter(aufgabe).display()* (#it.punkte P.): #it.inhalt
   ]
@@ -289,13 +296,13 @@ die Instanzen.
 = Zur Laufzeit definierte Typen
 
 Typen sind normale Werte, die erst beim Auswerten entstehen. Eine
-`let type`-Definition in einer Funktion liefert bei jedem Aufruf einen Typ.
-Gleiche Definition mit gleichen eingefangenen Werten ergibt denselben Typ,
+`type`-Deklaration in einer Funktion liefert bei jedem Aufruf einen Typ.
+Gleiche Deklaration mit gleichen eingefangenen Werten ergibt denselben Typ,
 andere eingefangene Werte einen anderen.
 
 #zeige(```typ
 #let mache-typ(standard) = {
-  let type wert(x: standard) = {
+  type wert(x = standard) {
     show: it => [wert(#it.x)]
   }
   wert

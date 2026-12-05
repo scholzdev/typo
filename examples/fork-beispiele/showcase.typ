@@ -29,18 +29,18 @@
 - #beschreibe((1, 2, 3, 4))
 - #beschreibe((name: "Ada", alter: 36))
 
-== Eigene Typen mit `let type`
+== Eigene Typen mit `type`
 
 Ein eigener Typ hat Felder mit Typhinweisen, Methoden und eine eigene
 Darstellung. Er ist zugleich Selektor für Show- und Set-Regeln.
 
-#let type punkt(x is int | float, y is int | float) = {
+#type punkt(x: int | float, y: int | float) {
   let laenge(p) = calc.sqrt(p.x * p.x + p.y * p.y)
 }
 #let a = punkt(3, 4)
 Punkt #a hat die Länge #a.laenge(); `a is punkt` ist #(a is punkt).
 
-#let type meldung(inhalt, art is "info" | "fehler": "info") = {
+#type meldung(inhalt, art: "info" | "fehler" = "info") {
   show: it => box(stroke: 0.5pt, inset: 3pt, radius: 2pt, it.inhalt)
 }
 #show meldung.where(art: "fehler"): set text(red)

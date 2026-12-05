@@ -2004,16 +2004,20 @@ fn signature_at(w: &TbWorld, src: &Source, cursor: usize, known: Option<&Value>)
     Some(format!("{name}(\n{}\n)", params.iter().map(|p| format!("  {p}")).collect::<Vec<_>>().join(",\n")))
 }
 
-/// One parameter as Quick Help and signature help show it: `..children: content`, `loud: false`, `name`.
+/// One parameter as Quick Help and signature help show it, in the fork's syntax: `..children: content`,
+/// `loud = false`, `size: length = 10pt`, `name: str`, `name`.
 fn param_label(p: &typst::foundations::ParamInfo) -> String {
-    use typst::foundations::{ClosureParamInfo, ParamInfo};
+    use typst::foundations::{ClosureParamInfo, ParamInfo, Repr};
     match p {
         ParamInfo::Native(n) => format!("{}{}: {}", if n.variadic { ".." } else { "" }, n.name, cast_types(&n.input)),
-        ParamInfo::Closure(c) => match &c.v {
-            ClosureParamInfo::Pos { name, .. } => name.as_ref().map_or_else(|| "_".to_string(), |n| n.to_string()),
-            ClosureParamInfo::Sink { name, .. } => format!("..{}", name.as_ref().map_or_else(String::new, |n| n.to_string())),
-            ClosureParamInfo::Named { name, default, .. } => format!("{name}: {}", typst::foundations::Repr::repr(default)),
-        },
+        ParamInfo::Closure(c) => {
+            let ty = c.v.hint().map(|h| format!(": {}", h.repr())).unwrap_or_default();
+            match &c.v {
+                ClosureParamInfo::Pos { name, .. } => format!("{}{ty}", name.as_deref().unwrap_or("_")),
+                ClosureParamInfo::Sink { name, .. } => format!("..{}{ty}", name.as_deref().unwrap_or("")),
+                ClosureParamInfo::Named { name, default, .. } => format!("{name}{ty} = {}", default.repr()),
+            }
+        }
         ParamInfo::Plugin => "..args: bytes".to_string(),
     }
 }

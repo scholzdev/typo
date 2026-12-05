@@ -7,7 +7,7 @@ import TypoTestSupport
 @Suite(.serialized) @MainActor struct SignatureHelpTests {
     static let main = RelPath("main.typ")!
     static let text = """
-    #let greet(name, loud: false, ..rest) = name
+    #let greet(name, loud = false, ..rest) = name
     #text(red, size: 12pt)[body]
     #greet("a", loud: true, 1, 2)
     #calc.max(1, 2)
@@ -38,7 +38,7 @@ import TypoTestSupport
     @Test func projectFunctionsFillPositionalThenSink() async throws {
         let first = try #require(try await help(after: "#greet(\""))
         #expect(first.name == "greet")
-        #expect(first.params.map(\.label) == ["name", "loud: false", "..rest"])
+        #expect(first.params.map(\.label) == ["name", "loud = false", "..rest"])
         #expect(first.activeParameter?.name == "name")
         #expect(try await help(after: "loud: t")?.activeParameter?.name == "loud")
         // After `name` the remaining positional arguments all go into the sink.

@@ -66,13 +66,13 @@ import TypoTestSupport
 
     /// Quick Help shows every parameter with its types, for built-ins and the project's own functions.
     @Test func signatureListsEveryParameter() async throws {
-        let (p, _) = try await Self.project(["main.typ": "#let greet(name, loud: false) = name\n#figure(caption: [c])[x]\n#greet[a]\n#calc.max(1, 2)\n"])
+        let (p, _) = try await Self.project(["main.typ": "#let greet(name, loud = false) = name\n#figure(caption: [c])[x]\n#greet[a]\n#calc.max(1, 2)\n"])
         let text = p.buffer(for: Self.main)?.storage.string as NSString? ?? ""
         let fig = await p.signature(in: Self.main, at: text.range(of: "figure").location + 2) ?? ""
         #expect(fig.hasPrefix("figure(\n  body: content,\n  alt: none | str,"), "\(fig)")
         #expect(fig.contains("  numbering: none | str | function,"), "\(fig)")
         let greet = await p.signature(in: Self.main, at: text.range(of: "greet[").location + 2)
-        #expect(greet == "greet(\n  name,\n  loud: false\n)")
+        #expect(greet == "greet(\n  name,\n  loud = false\n)")
         let max = await p.signature(in: Self.main, at: text.range(of: "max").location + 1) ?? ""
         #expect(max.hasPrefix("max(\n  ..values:"), "\(max)")
     }

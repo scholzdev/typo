@@ -74,7 +74,7 @@ import TypoTestSupport
     }
 
     @Test func namedArgumentsBetweenPositionalOnesKeepTheOrder() async throws {
-        #expect(try await hints("#let k(a, key: 0, b) = a\n#k(1, key: 2, 3)\n") == ["a:@1", "b:@3"])
+        #expect(try await hints("#let k(a, key = 0, b) = a\n#k(1, key: 2, 3)\n") == ["a:@1", "b:@3"])
     }
 
     @Test func variadicParameterIsSilent() async throws {

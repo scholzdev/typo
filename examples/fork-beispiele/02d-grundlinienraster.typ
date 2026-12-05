@@ -1,4 +1,4 @@
-#import "vorlage.typ": vorlage, zeige
+#import "vorlage.typ": vorlage
 
 // Das Raster gilt für die ganze Seite. Die Hilfslinien alle 14pt im
 // Hintergrund machen es sichtbar.

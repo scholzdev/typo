@@ -38,9 +38,9 @@ macOS-Systemschriften: _Hiragino Mincho ProN_ (Ruby, Warichu), _Geeza Pro_
 | `match`-Ausdrücke (Literale, `\|`-Alternativen, Guards mit `if`, Destrukturierung) | `01-sprache.typ` | Abschnitt 1; ohne Treffer ist das Ergebnis `none` |
 | Typmuster in `match`-Armen (`n is int`, `is (int \| float)`, Elemente) | `01-sprache.typ` | Abschnitt 2 |
 | Musterwerte (`int \| none` als Wert vom Typ `pattern`) | `01-sprache.typ` | Abschnitt 3 |
-| Typhinweise für Parameter und `let` (`x is float`) | `01-sprache.typ` | Abschnitt 4; Fehlermeldungen bei falschem Typ nur als Code-Kommentar |
+| Typhinweise für Parameter und `let` (`x: float`, `x: T = d`, `let n: int = 5`) | `01-sprache.typ` | Abschnitt 4; Fehlermeldungen bei falschem Typ nur als Code-Kommentar |
 | `is`-Operator und Vereinigungstypen | `01-sprache.typ` | Abschnitt 5 |
-| Eigene Typen mit `let type` (Felder, Konstruktor, Methoden, Standard-Show-Regel) | `01-sprache.typ` | Abschnitt 6 |
+| Eigene Typen mit `type` (Felder, Konstruktor, Methoden, Standard-Show-Regel) | `01-sprache.typ` | Abschnitt 6 |
 | Eigene Typen aus einem Modul importieren | `01-sprache.typ`, `01-sprache-modul.typ` | Abschnitt 6.1; das Modul allein ergibt ein leeres Dokument |
 | Set- und Get-Regeln für eigene Typen | `01-sprache.typ` | Abschnitt 7 |
 | Show-Regeln auf eigenen Typen (`show typ`, `typ.where(...)`) | `01-sprache.typ` | Abschnitt 8 |
@@ -53,11 +53,12 @@ macOS-Systemschriften: _Hiragino Mincho ProN_ (Ruby, Warichu), _Geeza Pro_
 | `log`, `warn` und Diagnose-Stufe Info | `01-sprache.typ` | Abschnitt 15 |
 | CLI-Filter `--logs project\|all\|none` | `01-sprache.typ` | Abschnitt 15, Befehle unten |
 | `unset` für eigene Typen (einzelne Felder oder alle) | `01b-sprache-neu.typ` | Abschnitt 1 |
-| `if let` und `while let`, Kurzform `if let a.b` | `01b-sprache-neu.typ` | Abschnitt 2; ein einfacher Name passt nicht auf `none` |
+| Muster mit `is` in `if` und `while` (`if v is (a, b)`, `while l is (kopf, ..rest)`, mit `and`) | `01b-sprache-neu.typ` | Abschnitt 2; ein einfacher Name nach `is` ist ein Wert, keine Bindung |
 | `try`/`catch` mit Fehler-Dictionary (`message`, `hints`, `errors`) | `01b-sprache-neu.typ` | Abschnitt 3 |
 | `??`, `?.` und optionale Typen `T?` | `01b-sprache-neu.typ` | Abschnitt 4 |
-| Rückgabetypen mit `->` bei `let`-Funktionen | `01b-sprache-neu.typ` | Abschnitt 5 |
-| Enums mit `let enum` (Varianten, Methoden, `match`, Felder, Set/Unset/Show) | `01b-sprache-neu.typ` | Abschnitt 6 |
+| Rückgabetypen mit `->` bei `let`-Funktionen, Funktionstypen wie `int -> bool` | `01b-sprache-neu.typ` | Abschnitt 5 |
+| Enums mit `enum` (Varianten, Methoden, `match`, Felder, Set/Unset/Show) | `01b-sprache-neu.typ` | Abschnitt 6 |
+| Typen und Enums vor ihrer Deklaration nutzen | `01b-sprache-neu.typ` | Abschnitt 6.2 |
 
 ```sh
 typst compile --root . 01-sprache.typ               # drei note: und eine Warnung
@@ -175,9 +176,10 @@ mkdir -p profile && cp "/System/Library/ColorSync/Profiles/Generic CMYK Profile.
 | Schriften bei Bedarf herunterladen | `typst compile --root . --download-fonts werkzeuge/schrift-laden.typ ausgabe/schrift-laden.pdf` | lädt _Lora_ aus dem Fontsource-Katalog |
 
 `werkzeuge/lint.typ` löst die Regeln `unused-import`, `unused-binding`,
-`if-set`, `show-set`, `missing-default-arm`, `latex-command` und
-`unknown-font` aus und zeigt, wie `// lint-allow: <regel>` einen Befund in
-einer Zeile unterdrückt. Weitere Optionen von `--download-fonts`:
+`if-set`, `show-set`, `missing-default-arm`, `latex-command`,
+`unknown-font` und `maybe-none` aus und zeigt, wie `// @allow <regel>` einen
+Befund unterdrückt: hinter Code in derselben Zeile, allein auf einer Zeile in
+der nächsten. Weitere Optionen von `--download-fonts`:
 `--font-mirror <url>` und `--font-cache-path <ordner>`.
 
 ## Im Editor ausprobieren

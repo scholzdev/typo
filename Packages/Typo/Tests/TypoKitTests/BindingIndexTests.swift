@@ -80,7 +80,7 @@ import TypoTestSupport
     }
 
     @Test func parametersDoNotLeak() {
-        let f = Fixture(["m.typ": "#let f(a, b: 2) = a + b\n#a\n#f(1, b: 3)\n"])
+        let f = Fixture(["m.typ": "#let f(a, b = 2) = a + b\n#a\n#f(1, b: 3)\n"])
         let a = f.symbol("m.typ", "a")
         #expect(a != nil)
         #expect(f.symbol("m.typ", "a", 1) == a)       // the use in the body

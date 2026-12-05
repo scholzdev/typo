@@ -23,13 +23,14 @@ Dateien selbst. Fertige Ergebnisse liegen in `ausgabe/`.
   table.header[*Datei*][*Inhalt*],
   ..bereich("01-sprache.typ")[
     `match`, Typmuster, Musterwerte, Typhinweise, `is`, eigene Typen mit
-    `let type` (mit Set-, Get- und Show-Regeln, Abfragen, Import aus
+    `type` (mit Set-, Get- und Show-Regeln, Abfragen, Import aus
     `01-sprache-modul.typ`), Typen zur Laufzeit, `revoke`, `unset`,
     `within`, `freeze`, sich gegenseitig aufrufende Funktionen, `log`/`warn`/Info
   ],
   ..bereich("01b-sprache-neu.typ")[
-    `unset` für eigene Typen, `if let`/`while let`, `try`/`catch`, `??`,
-    `?.`, optionale Typen `T?`, Rückgabetypen, Enums mit `let enum`
+    `unset` für eigene Typen, Muster mit `is` in `if`/`while`,
+    `try`/`catch`, `??`, `?.`, optionale Typen `T?`, Rückgabe- und
+    Funktionstypen, Enums mit `enum`
   ],
   ..bereich("02-layout.typ")[
     Umflossene Gleitobjekte, Initialen (`drop-cap`), Endnoten, verkettete

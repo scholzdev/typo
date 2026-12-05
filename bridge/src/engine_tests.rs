@@ -7,7 +7,7 @@ const DOC: &str = r#"#set document(title: [Fork smoke])
 #let describe(x) = match x { 1 => [one], _ => [other] }
 #describe(1), #describe(2), #match 2 { 1 => [a], _ => [b] }
 
-#let type point(x, y)
+#type point(x, y)
 #let p = point(1, 2)
 Point #p.x and #p.y.
 
@@ -180,7 +180,7 @@ fn completes_fork_syntax() {
     assert!(labels.contains(&"revoke rule"), "revoke snippet");
 
     // Field completion traces the value through a compile of the main file.
-    let fields = f.completions("main.typ", "#let type point(x, y) = { let norm(p) = p.x }\n#point(1, 2).");
+    let fields = f.completions("main.typ", "#type point(x, y) { let norm(p) = p.x }\n#point(1, 2).");
     let labels: Vec<&str> = fields.iter().map(|(_, l)| l.as_str()).collect();
     println!("custom type fields: {labels:?}");
     assert!(["x", "y", "norm"].iter().all(|l| labels.contains(l)), "custom type fields: {labels:?}");
@@ -204,14 +204,14 @@ fn resolves_std_definitions() {
 
 #[test]
 fn highlights_fork_keywords() {
-    let src = "#match 2 { 1 => [a], _ => [b] }\n#let type point(x, y)\n#revoke strong\n";
+    let src = "#match 2 { 1 => [a], _ => [b] }\n#type point(x, y)\n#revoke strong\n";
     let syn = unsafe { tb_syntax_new(s(src)) };
     let mut spans = vec![TbSpan { start: 0, end: 0, tag: 0 }; 64];
     let n = unsafe { tb_syntax_highlight(syn, 0, src.len() as u32, spans.as_mut_ptr(), spans.len()) };
     let keywords: Vec<&str> =
         spans[..n].iter().filter(|s| s.tag == 15).map(|s| &src[s.start as usize..s.end as usize]).collect();
     println!("keywords: {keywords:?}");
-    for k in ["match", "let", "revoke"] {
+    for k in ["match", "type", "revoke"] {
         assert!(keywords.contains(&k), "{k} is a keyword: {keywords:?}");
     }
     unsafe { tb_syntax_free(syn) };
@@ -219,12 +219,12 @@ fn highlights_fork_keywords() {
 
 #[test]
 fn formats_fork_syntax() {
-    let src = "#match   2 {1=>[a],_=>[b]}\n#let type point(x,y)\n#revoke   strong\n";
+    let src = "#match   2 {1=>[a],_=>[b]}\n#type point(x,y)\n#revoke   strong\n";
     let out = take(unsafe { tb_format(s(src), 0, 0, true, 80, 2) });
     let json: serde_json::Value = serde_json::from_slice(&out).expect("format JSON");
     let formatted = json["text"].as_str().unwrap();
     println!("{formatted}");
-    assert!(formatted.contains("match 2") && formatted.contains("let type point(x, y)") && formatted.contains("revoke strong"));
+    assert!(formatted.contains("match 2") && formatted.contains("type point(x, y)") && formatted.contains("revoke strong"));
     assert!(detached_source(formatted).root().errors_and_warnings().0.is_empty(), "formatted text parses");
 }
 

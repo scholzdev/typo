@@ -2,8 +2,9 @@
 #show: vorlage.with("Sprache: none, Fehler, Rückgabetypen und Enums")
 
 Dieses Dokument zeigt die neueren Spracherweiterungen des Forks: `unset` für
-eigene Typen, `if let` und `while let`, `try`/`catch`, die Operatoren `??`
-und `?.`, optionale Typen `T?`, Rückgabetypen und Enums mit `let enum`.
+eigene Typen, Muster mit `is` in `if` und `while`, `try`/`catch`, die
+Operatoren `??` und `?.`, optionale Typen `T?`, Rückgabe- und Funktionstypen
+und Enums mit `enum`.
 
 = `unset` für eigene Typen
 
@@ -11,7 +12,7 @@ und `?.`, optionale Typen `T?`, Rückgabetypen und Enums mit `let enum`.
 einzeln oder alle auf einmal. Es gilt bis zum Ende des Blocks.
 
 #zeige(```typ
-#let type meldung(inhalt, art is "info" | "fehler": "info") = {
+#type meldung(inhalt, art: "info" | "fehler" = "info") {
   show: it => box(stroke: 0.5pt, inset: 3pt, [#it.art: #it.inhalt])
 }
 #set meldung(art: "fehler")
@@ -23,25 +24,31 @@ einzeln oder alle auf einmal. Es gilt bis zum Ende des Blocks.
 #meldung[C]
 ```)
 
-= `if let` und `while let`
+= Muster mit `is` in `if` und `while`
 
-`if let` prüft ein Muster wie ein `match`-Arm. Passt es, gibt es die
-Bindungen im Then-Block. Ein einfacher Name passt nicht auf `none`. Die
-Kurzform `if let a.b` bindet direkt `b`.
+`wert is muster` prüft ein Muster wie ein `match`-Arm und ergibt einen
+Wahrheitswert. Als Bedingung von `if` oder `while` gibt es die Namen aus dem
+Muster im Then-Block oder im Schleifenrumpf. Nur in Klammern entstehen neue
+Namen; ein einfacher Name nach `is` ist ein Wert, etwa ein Typ. Nach `and`
+sind die Namen schon bekannt. Ein typisiertes Teilmuster wie `m is str` passt
+nicht auf `none`.
 
 #zeige(```typ
 #let paar = (1, 2)
-#if let (a, b) = paar [#a und #b] else [kein Paar]
+#if paar is (a, b) [#a und #b] else [kein Paar]
 
 #let wert = "x"
-#if let n is int = wert [Zahl #n] else [keine Zahl]
+#if wert is int [Zahl #wert] else [keine Zahl]
 
 #let autor = (name: "Ada", mail: none)
-#if let autor.name [Name: #name] \
-#if let autor.mail [Mail: #mail] else [keine Mail]
+#if autor is (name: n, ..) [Name: #n] \
+#if autor is (mail: m is str, ..) [Mail: #m] else [keine Mail]
+
+#let punkt = (3, -1)
+#if punkt is (x, y) and x > 0 [rechts, auf Höhe #y]
 
 #let liste = (1, 2, 3)
-#while let (kopf, ..rest) = liste {
+#while liste is (kopf, ..rest) {
   liste = rest
   [#kopf ]
 }
@@ -66,7 +73,9 @@ Kurzform `if let a.b` bindet direkt `b`.
 
 `a ?? b` ist `b`, wenn `a` none ist, sonst `a`. `b` wird nur bei Bedarf
 ausgewertet. Mit `?.` bricht eine Kette bei `none` ab und ergibt `none`, auch
-bei einem fehlenden Schlüssel im Dictionary. `T?` heißt `T | none`.
+bei einem fehlenden Schlüssel im Dictionary. `T?` heißt `T | none`. Die
+Lint-Regel `maybe-none` meldet Zugriffe auf solche Werte ohne Prüfung (siehe
+`werkzeuge/lint.typ`).
 
 #zeige(```typ
 #let config = (titel: none, autor: (name: "Ada"))
@@ -76,35 +85,43 @@ bei einem fehlenden Schlüssel im Dictionary. `T?` heißt `T | none`.
 #(config?.verlag?.ort ?? "kein Verlag") \
 #repr(config?.verlag?.ort.len())
 
-#let farbe(f is color?: none) = f ?? black
+#let farbe(f: color? = none) = f ?? black
 #repr(farbe()) und #repr(farbe(f: red)) \
 #(5 is int?) #(none is int?) #("a" is int?)
 ```)
 
-= Rückgabetypen
+= Rückgabe- und Funktionstypen
 
 Funktionen, die mit `let` definiert sind, können ihren Rückgabetyp nach `->`
-angeben. Der Typ wird beim Zurückgeben geprüft.
+angeben. Der Typ wird beim Zurückgeben geprüft. Ein Funktionstyp wie
+`int -> bool` oder `(int, str) -> bool` steht überall, wo ein Typ erwartet
+wird: nach `:`, nach `is` und nach `->`. Er prüft die Zahl der Parameter und
+ihre angegebenen Typen.
 
 #zeige(```typ
-#let umfang(b is length, h is length) -> length = 2 * (b + h)
-#let vorzeichen(x is int) -> str? = if x > 0 { "positiv" } else if x < 0 { "negativ" }
+#let umfang(b: length, h: length) -> length = 2 * (b + h)
+#let vorzeichen(x: int) -> str? = if x > 0 { "positiv" } else if x < 0 { "negativ" }
 
 #(umfang(2cm, 1cm).cm()) cm \
 #repr(vorzeichen(3)) #repr(vorzeichen(0))
 
 #let falsch() -> int = "drei"
 #try { falsch() } catch e [Fehler: #e.message]
+
+#let anwenden(f: int -> int, x: int) -> int = f(x)
+#let positiv: int -> bool = x => x > 0
+#anwenden(x => x * 2, 3) #positiv(-1) \
+#(calc.abs is int -> int) #(((a, b) => a) is int -> int)
 ```)
 
-= Enums mit `let enum`
+= Enums mit `enum`
 
 Ein Enum hat eine feste Liste von Varianten. Varianten ohne Felder sind
 einfache Werte. Methoden stehen im Block, und `match` kann Varianten direkt
 als Muster nennen. Fehlt ein Arm, nennt der Fehler die fehlenden Varianten.
 
 #zeige(```typ
-#let enum art(info, warnung, fehler) = {
+#enum art(info, warnung, fehler) {
   let farbe(a) = match a {
     art.info => blue,
     art.warnung => orange,
@@ -125,12 +142,12 @@ als Muster nennen. Fehlt ein Arm, nennt der Fehler die fehlenden Varianten.
 
 == Varianten mit Feldern
 
-Varianten mit Feldern verhalten sich wie `let type`. Sie haben Felder mit
+Varianten mit Feldern verhalten sich wie eigene Typen mit `type`. Sie haben Felder mit
 Typen und Voreinstellungen und lassen sich mit `set`, `unset` und `show`
 gestalten. `match` zerlegt sie.
 
 #zeige(```typ
-#let enum form(kreis(r is length), rechteck(b is length, h is length: 1cm), leer) = {
+#enum form(kreis(r: length), rechteck(b: length, h: length = 1cm), leer) {
   let breite(f) = match f {
     form.kreis(r) => 2 * r,
     form.rechteck(b, ..) => b,
@@ -148,11 +165,14 @@ gestalten. `match` zerlegt sie.
 
 == Enum-Felder in eigenen Typen
 
+Typen und Enums gelten im ganzen Block, auch vor ihrer Deklaration. Hier nutzt
+`notiz` das Enum `art`, das erst danach folgt.
+
 #zeige(```typ
-#let enum art(info, fehler)
-#let type notiz(inhalt, art is art: art.info) = {
+#type notiz(inhalt, art: art = art.info) {
   show: it => [#it.art.name: #it.inhalt]
 }
+#enum art(info, fehler)
 #show notiz.where(art: art.fehler): set text(red)
 
 #notiz[A] \

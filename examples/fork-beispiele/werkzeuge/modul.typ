@@ -22,7 +22,7 @@
 /// -> content
 #let hinweis(
   /// Die Hintergrundfarbe des Kastens.
-  farbe is color: yellow,
+  farbe: color = yellow,
   /// Der Inhalt.
   body,
 ) = block(fill: farbe.lighten(70%), inset: 6pt, radius: 3pt, body)

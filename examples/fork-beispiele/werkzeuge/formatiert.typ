@@ -1,5 +1,5 @@
 // Absichtlich schlecht formatiert, für `typst fmt`.
-#let gruss(name, anrede: "Hallo") = { anrede + ", " + name + "!" }
+#let gruss(name, anrede = "Hallo") = { anrede + ", " + name + "!" }
 #let werte = (1, 2, 3, 4)
 #set text(size: 11pt, lang: "de")
 = Überschrift
