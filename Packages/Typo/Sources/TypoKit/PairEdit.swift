@@ -23,9 +23,10 @@ public enum PairEdit {
         let ns = text as NSString
         guard selection.location >= 0, NSMaxRange(selection) <= ns.length else { return .none }
 
-        if selection.length == 0, autoInserted.contains(selection.location), selection.location < ns.length,
+        // Brackets step over even when typed by hand (completions insert pairs untracked); quotes and `$` only when tracked.
+        if selection.length == 0, selection.location < ns.length,
            ns.substring(with: NSRange(location: selection.location, length: 1)) == typed,
-           closers.contains(c) || c == "$" || c == "\"" {
+           closers.contains(c) || ((c == "$" || c == "\"") && autoInserted.contains(selection.location)) {
             return .stepOver
         }
         // A space inside a fresh `$|$` opens display math: `$ | $`.
