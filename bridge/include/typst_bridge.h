@@ -105,6 +105,9 @@ size_t    tb_syntax_args(const TbSyntax *, uint32_t pos16, uint32_t min_targets,
 uint8_t   tb_syntax_mode(const TbSyntax *, uint32_t pos16);
 // Definitions, uses and imports of one file as JSON (UTF-16 ranges). Thread-safe, independent of any world.
 TbBytes   tb_syntax_bindings(TbStr text);
+// Unused `let` bindings and imports (the fork's lints) as JSON [{start,end,message}], UTF-16 ranges. `main`: the
+// project's entry point, where unused top-level names count too. Thread-safe, independent of any world.
+TbBytes   tb_lint_unused(TbStr text, bool main);
 // typstyle: formats the whole text, or the nodes covering a UTF-16 range. JSON {start,end,text} (replaced UTF-16 range); empty on error.
 TbBytes   tb_format(TbStr text, uint32_t start16, uint32_t end16, bool whole, uint32_t width, uint32_t indent);
 

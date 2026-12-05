@@ -956,8 +956,12 @@ struct EditorView: NSViewRepresentable {
         struct Mark: Equatable {
             let range: NSRange
             let severity: Diagnostic.Severity
-            /// Lint hints get a quiet dotted underline; compiler errors and warnings a solid red or orange one.
+            var unnecessary = false
+            static let dimmed = NSColor.tertiaryLabelColor
+            /// Unused code is dimmed; lint hints get a quiet dotted underline; compiler errors and warnings a solid red
+            /// or orange one.
             var attributes: [NSAttributedString.Key: Any] {
+                if unnecessary { return [.foregroundColor: Self.dimmed] }
                 if severity == .hint { return [.underlineStyle: NSUnderlineStyle.single.union(.patternDot).rawValue, .underlineColor: NSColor.secondaryLabelColor] }
                 return [.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: severity == .error ? NSColor.systemRed : NSColor.systemOrange]
             }
@@ -1045,14 +1049,17 @@ struct EditorView: NSViewRepresentable {
             let length = tv.textStorage?.length ?? 0
             let new = diagnostics.compactMap { d -> Mark? in
                 guard case .project(let loc) = d.origin, loc.range.location < length else { return nil }
-                return Mark(range: loc.range.clamped(within: length), severity: d.severity)
+                return Mark(range: loc.range.clamped(within: length), severity: d.severity, unnecessary: d.unnecessary)
             }
             decor?.items = diagnostics.compactMap { d in
                 guard case .project(let loc) = d.origin, loc.range.location <= length, d.severity != .hint else { return nil }
                 return DecorationView.Item(range: loc.range, error: d.severity == .error, message: d.message, fixable: QuickFixes.mayFix(d))
             }
             guard new != appliedMarks, let tlm = tv.textLayoutManager, let tcs = tv.textContentStorage else { return }
+            let dimsChanged = new.filter(\.unnecessary) != (appliedMarks ?? []).filter(\.unnecessary)
             appliedMarks = new
+            // The dimmed color shares `.foregroundColor` with the rainbow brackets, which repaint both.
+            if dimsChanged { refreshRainbow() }
             tlm.removeRenderingAttribute(.underlineStyle, for: tcs.documentRange)
             tlm.removeRenderingAttribute(.underlineColor, for: tcs.documentRange)
             for m in new {

@@ -1326,7 +1326,7 @@ dependencies = [
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "base64",
  "bumpalo",
@@ -1358,7 +1358,7 @@ dependencies = [
 [[package]]
 name = "krilla-svg"
 version = "0.8.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "flate2",
  "fontdb",
@@ -2806,7 +2806,7 @@ checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
 [[package]]
 name = "typst"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "arrayvec",
  "comemo",
@@ -2848,6 +2848,7 @@ dependencies = [
  "typst-kit",
  "typst-layout",
  "typst-library",
+ "typst-lint",
  "typst-markdown",
  "typst-pdf",
  "typst-render",
@@ -2860,7 +2861,7 @@ dependencies = [
 [[package]]
 name = "typst-data"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "bytes",
  "csv",
@@ -2871,7 +2872,7 @@ dependencies = [
 [[package]]
 name = "typst-doc"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "comemo",
  "ecow",
@@ -2883,7 +2884,7 @@ dependencies = [
 [[package]]
 name = "typst-docx"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "base64",
  "ecow",
@@ -2904,7 +2905,7 @@ dependencies = [
 [[package]]
 name = "typst-eval"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "comemo",
  "ecow",
@@ -2923,7 +2924,7 @@ dependencies = [
 [[package]]
 name = "typst-html"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "az",
  "bumpalo",
@@ -2946,7 +2947,7 @@ dependencies = [
 [[package]]
 name = "typst-ide"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "comemo",
  "ecow",
@@ -2966,7 +2967,7 @@ dependencies = [
 [[package]]
 name = "typst-kit"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "chrono",
  "dirs",
@@ -2994,7 +2995,7 @@ dependencies = [
 [[package]]
 name = "typst-layout"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "az",
  "bumpalo",
@@ -3030,7 +3031,7 @@ dependencies = [
 [[package]]
 name = "typst-library"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "arrayvec",
  "az",
@@ -3098,7 +3099,7 @@ dependencies = [
 [[package]]
 name = "typst-lint"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "ecow",
  "rustc-hash",
@@ -3110,7 +3111,7 @@ dependencies = [
 [[package]]
 name = "typst-macros"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -3121,7 +3122,7 @@ dependencies = [
 [[package]]
 name = "typst-markdown"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "base64",
  "ecow",
@@ -3137,7 +3138,7 @@ dependencies = [
 [[package]]
 name = "typst-pdf"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "az",
  "bytemuck",
@@ -3165,7 +3166,7 @@ dependencies = [
 [[package]]
 name = "typst-realize"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "arrayvec",
  "bumpalo",
@@ -3184,7 +3185,7 @@ dependencies = [
 [[package]]
 name = "typst-render"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "bytemuck",
  "comemo",
@@ -3207,7 +3208,7 @@ dependencies = [
 [[package]]
 name = "typst-svg"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "base64",
  "comemo",
@@ -3234,7 +3235,7 @@ dependencies = [
 [[package]]
 name = "typst-syntax"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "ecow",
  "rustc-hash",
@@ -3252,7 +3253,7 @@ dependencies = [
 [[package]]
 name = "typst-timing"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "parking_lot",
  "serde",
@@ -3262,7 +3263,7 @@ dependencies = [
 [[package]]
 name = "typst-utils"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "libm",
  "once_cell",
@@ -3279,7 +3280,7 @@ dependencies = [
 [[package]]
 name = "typstyle-core"
 version = "0.15.1"
-source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#2e965c111a6f78c269d44e85a96beaf09e6e6c24"
+source = "git+https://github.com/scholzdev/typst?branch=fork%2Froadmap#1b32ed1c34daecbb7c515adb2138447283bdc37d"
 dependencies = [
  "icu_segmenter",
  "itertools",

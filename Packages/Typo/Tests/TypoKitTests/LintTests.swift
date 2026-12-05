@@ -18,6 +18,24 @@ import TypoTestSupport
         }
     }
 
+    // MARK: Unused code
+
+    @Test func unusedBindingsAndImportsAreDimmed() {
+        let main = "#import \"lib.typ\": a, b\n#let x = 1\n#b"
+        let lib = "#let helper = 1\n#private let secret = 2"
+        let sources = [(file: Self.f("main.typ"), text: main), (file: Self.f("lib.typ"), text: lib), (file: Self.f("refs.bib"), text: "@book{a,}")]
+        let hints = Lint.unused(sources, main: Self.f("main.typ"), firstID: 5)
+        let found = hints.map { d -> String in
+            guard case .project(let loc) = d.origin else { return d.message }
+            #expect(d.severity == .hint && d.unnecessary)
+            let text = loc.file.raw == "main.typ" ? main : lib
+            return "\(loc.file.raw):\((text as NSString).substring(with: loc.range))"
+        }
+        // `helper` may be imported elsewhere; `secret` is private, so nothing else can use it.
+        #expect(found == ["main.typ:a", "main.typ:x", "lib.typ:secret"])
+        #expect(hints.map(\.id) == [5, 6, 7])
+    }
+
     // MARK: Label classification
 
     @Test func labelsInMarkupDefineAndLabelsInCodeReference() {

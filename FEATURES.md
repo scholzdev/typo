@@ -38,7 +38,7 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
 - Spell checking in the language from `#set text(lang:)`, with no red underline in math.
 - Formatting (typstyle) with line width and guide line, optionally on save or on completion.
 - Line wrapping with indentation, overscroll, animated caret, typewriter scrolling in focus mode.
-- Lint hints and diagnostics inline, can be turned off.
+- Lint hints and diagnostics inline, can be turned off. Unused `let` bindings and imports are dimmed.
 - Quick fixes, Jump to Definition, Find References, Rename Symbol, Go Back/Forward.
 - Word count that counts only your text, not the text Typst generates, also across includes.
 

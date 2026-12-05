@@ -372,6 +372,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     @concurrent private static func lint(_ sources: [SearchSource], existing: Set<RelPath>, compiler: [Location], main: RelPath, lints: Bool, accessibility: Bool) async -> [Diagnostic] {
         let loaded = sources.compactMap(\.loaded)
         var hints = lints ? Lint.hints(LabelIndex.build(loaded), sources: loaded, existing: existing, compiler: compiler) : []
+        if lints { hints += Lint.unused(loaded, main: main, firstID: hints.count) }
         if lints, loaded.contains(where: { $0.text.contains("@preview/") }) {
             hints += PackageUpdates.hints(sources: loaded, index: await TypstRuntime.universePackages(), firstID: hints.count)
         }

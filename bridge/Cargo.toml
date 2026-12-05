@@ -23,6 +23,7 @@ toml = "0.8"
 unicode-segmentation = "1"
 stacker = "0.1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+typst-lint = { git = "https://github.com/scholzdev/typst", branch = "fork/roadmap" }
 typstyle-core = { git = "https://github.com/scholzdev/typst", branch = "fork/roadmap" }
 typst-kit = { git = "https://github.com/scholzdev/typst", branch = "fork/roadmap", features = ["embedded-fonts", "system-files", "system-downloader", "datetime"] }
 

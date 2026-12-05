@@ -13,7 +13,7 @@ use typst::foundations::{Bytes, Datetime, Duration};
 use typst::ecow::EcoString;
 use typst::syntax::package::{PackageSpec, PackageVersion, VersionBound};
 use typst::syntax::ast::{self, AstNode};
-use typst::syntax::{FileId, LinkedNode, Lines, RootedPath, Side, Source, SyntaxKind, SyntaxNode, Tag, VirtualPath, VirtualRoot, highlight};
+use typst::syntax::{DiagSpanKind, FileId, LinkedNode, Lines, RootedPath, Side, Source, SyntaxKind, SyntaxNode, Tag, VirtualPath, VirtualRoot, highlight};
 use typst::text::{Font, FontBook, FontInfo};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World, WorldExt};
@@ -2461,6 +2461,44 @@ pub unsafe extern "C" fn tb_syntax_bindings(text: TbStr) -> TbBytes {
     let root = LinkedNode::new(src.root());
     stacker::grow(32 << 20, || b.walk(&root, src.text().len()));
     to_bytes(serde_json::to_vec(&b.out).unwrap_or_default())
+}
+
+#[derive(Serialize)]
+struct Unused {
+    start: u32,
+    end: u32,
+    message: String,
+}
+
+/// The fork's `unused-binding` and `unused-import` lints for one file, JSON `[Unused]` (UTF-16 ranges). `main`: the
+/// file is the project's entry point, the only file where unused top-level names count. Thread-safe, no world.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tb_lint_unused(text: TbStr, main: bool) -> TbBytes {
+    const RULES: [&str; 2] = ["unused-binding", "unused-import"];
+    let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };
+    let src = detached_source(text);
+    let mut config = typst_lint::Config::default();
+    for id in RULES {
+        let _ = config.set(id, typst_lint::Level::Warn);
+    }
+    let lines = src.lines();
+    let out: Vec<Unused> = stacker::grow(32 << 20, || typst_lint::lint_file(&src, main, &config))
+        .into_iter()
+        .filter(|l| RULES.contains(&l.rule.id))
+        .filter_map(|l| {
+            let range = match l.diagnostic.span.get() {
+                DiagSpanKind::Number { num, sub_range, .. } => src.range(num, sub_range)?,
+                DiagSpanKind::Range { range, .. } => range,
+                DiagSpanKind::Detached => return None,
+            };
+            Some(Unused {
+                start: lines.byte_to_utf16(range.start)? as u32,
+                end: lines.byte_to_utf16(range.end)? as u32,
+                message: l.diagnostic.message.to_string(),
+            })
+        })
+        .collect();
+    to_bytes(serde_json::to_vec(&out).unwrap_or_default())
 }
 
 #[derive(Serialize)]

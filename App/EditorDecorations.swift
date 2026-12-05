@@ -637,11 +637,16 @@ extension EditorView.Coordinator {
     func refreshRainbow() {
         guard let tv = textView, let tlm = tv.textLayoutManager, let tcs = tv.textContentStorage else { return }
         tlm.removeRenderingAttribute(.foregroundColor, for: tcs.documentRange)
-        guard rainbowBrackets, let buffer else { return }
         let length = tv.textStorage?.length ?? 0
-        for b in buffer.bracketDepths() where b.depth >= 0 && b.location < length {
-            guard let r = tcs.textRange(for: NSRange(location: b.location, length: 1)) else { continue }
-            tlm.addRenderingAttribute(.foregroundColor, value: Self.rainbow[b.depth % Self.rainbow.count], for: r)
+        if rainbowBrackets, let buffer {
+            for b in buffer.bracketDepths() where b.depth >= 0 && b.location < length {
+                guard let r = tcs.textRange(for: NSRange(location: b.location, length: 1)) else { continue }
+                tlm.addRenderingAttribute(.foregroundColor, value: Self.rainbow[b.depth % Self.rainbow.count], for: r)
+            }
+        }
+        for m in appliedMarks ?? [] where m.unnecessary && NSMaxRange(m.range) <= length {
+            guard let r = tcs.textRange(for: m.range) else { continue }
+            tlm.addRenderingAttribute(.foregroundColor, value: Mark.dimmed, for: r)
         }
     }
 

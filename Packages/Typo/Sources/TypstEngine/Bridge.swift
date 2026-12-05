@@ -532,6 +532,18 @@ extension Bridge {
 }
 
 extension Bridge {
+    /// Thread-safe: the unused `let` bindings and imports of one Typst file (the fork's lints). Only in `main`, the
+    /// project's entry point, do unused top-level names count: other files may be imported for them.
+    public static func unused(in text: String, main: Bool) -> [(range: NSRange, message: String)] {
+        struct Out: Decodable { var start: Int; var end: Int; var message: String }
+        let b = withStr(text) { tb_lint_unused($0, main) }
+        defer { tb_bytes_free(b) }
+        guard let p = b.ptr, let out = try? JSONDecoder().decode([Out].self, from: Data(bytes: p, count: b.len)) else { return [] }
+        return out.map { (NSRange(location: $0.start, length: $0.end - $0.start), $0.message) }
+    }
+}
+
+extension Bridge {
     /// Thread-safe: typstyle-formatted text for the whole file or the nodes around `range` (UTF-16); nil on error.
     public static func format(_ text: String, range: NSRange?, width: Int, indent: Int) -> (range: NSRange, text: String)? {
         struct Out: Decodable { var start: Int; var end: Int; var text: String }

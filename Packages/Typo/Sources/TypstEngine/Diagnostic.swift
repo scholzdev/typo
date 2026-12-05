@@ -18,15 +18,18 @@ public struct Diagnostic: Identifiable, Sendable {
     public let message: String
     public let hints: [String]
     public let origin: Origin
+    /// Code nothing uses (an unused `let` or import): the editor dims it instead of underlining it.
+    public let unnecessary: Bool
 
-    public init(id: Int, severity: Severity, message: String, hints: [String], origin: Origin) {
+    public init(id: Int, severity: Severity, message: String, hints: [String], origin: Origin, unnecessary: Bool = false) {
         self.id = id; self.severity = severity; self.message = message; self.hints = hints; self.origin = origin
+        self.unnecessary = unnecessary
     }
 
     public func with(range: NSRange) -> Diagnostic {
         guard case .project(let loc) = origin else { return self }
         return Diagnostic(id: id, severity: severity, message: message, hints: hints,
-                          origin: .project(Location(file: loc.file, range: range)))
+                          origin: .project(Location(file: loc.file, range: range)), unnecessary: unnecessary)
     }
 }
 

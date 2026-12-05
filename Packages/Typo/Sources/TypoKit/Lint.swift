@@ -44,6 +44,15 @@ public enum Lint {
         }
     }
 
+    /// Unused `let` bindings and imports in the Typst sources, as hints the editor dims.
+    static func unused(_ sources: [(file: RelPath, text: String)], main: RelPath, firstID: Int) -> [Diagnostic] {
+        sources.filter { FileKind.isTypst($0.file.raw) }
+            .flatMap { s in Bridge.unused(in: s.text, main: s.file == main).map { (s.file, $0.range, $0.message) } }
+            .enumerated().map { i, u in
+                Diagnostic(id: firstID + i, severity: .hint, message: u.2, hints: [], origin: .project(Location(file: u.0, range: u.1)), unnecessary: true)
+            }
+    }
+
     private static let dynamicLabel = try! NSRegularExpression(pattern: #"\blabel\((?!\s*"[^"\\]*"\s*\))"#)
     private static let fullBibliography = try! NSRegularExpression(pattern: #"\bfull\s*:\s*true\b"#)
     private static let pathFunctions: Set<String> = ["image", "read", "csv", "json", "yaml", "toml", "xml", "bibliography", "include", "import"]

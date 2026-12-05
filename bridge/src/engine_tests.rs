@@ -274,3 +274,15 @@ fn reports_export_errors_with_their_place() {
         assert!(message.starts_with("main.typ:3: "), "{name} error names its place: {message}");
     }
 }
+
+#[test]
+fn unused_bindings_and_imports() {
+    let unused = |text: &str, main: bool| -> Vec<String> {
+        let json: Vec<serde_json::Value> = serde_json::from_slice(&take(unsafe { tb_lint_unused(s(text), main) })).unwrap();
+        json.iter().map(|u| text.encode_utf16().collect::<Vec<_>>()[u["start"].as_u64().unwrap() as usize..u["end"].as_u64().unwrap() as usize].iter().map(|&c| char::from_u32(c as u32).unwrap()).collect()).collect()
+    };
+    assert_eq!(unused("#let x = 1\n#let y = 2\n#y", true), ["x"]);
+    assert_eq!(unused("#let x = 1", false), Vec::<String>::new());       // another file may import it
+    assert_eq!(unused("#{ let ä = 1 }\n#let _z = 1", false), ["ä"]);
+    assert_eq!(unused("#import \"a.typ\": b, c\n#c", true), ["b"]);
+}
