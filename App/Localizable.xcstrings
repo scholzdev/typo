@@ -1953,6 +1953,16 @@
         }
       }
     },
+    "Adds one level of indentation to the selected lines." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt den ausgewählten Zeilen eine Einrückungsebene hinzu."
+          }
+        }
+      }
+    },
     "After editing the conflict markers away by hand" : {
       "localizations" : {
         "de" : {
@@ -4041,6 +4051,16 @@
         }
       }
     },
+    "Comment Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl auskommentieren"
+          }
+        }
+      }
+    },
     "Commit %lld Files" : {
       "localizations" : {
         "de" : {
@@ -4407,6 +4427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopiert"
+          }
+        }
+      }
+    },
+    "Copies the caret's line, or the selected lines, below themselves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert die Zeile am Cursor oder die ausgewählten Zeilen unter sich."
           }
         }
       }
@@ -5885,6 +5915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spalte duplizieren"
+          }
+        }
+      }
+    },
+    "Duplicate Line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile duplizieren"
           }
         }
       }
@@ -8547,6 +8587,26 @@
         }
       }
     },
+    "Join Lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen verbinden"
+          }
+        }
+      }
+    },
+    "Joins the caret's line with the next one, or the selected lines into one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet die Zeile am Cursor mit der nächsten oder die ausgewählten Zeilen zu einer."
+          }
+        }
+      }
+    },
     "Jump to Definition" : {
       "localizations" : {
         "de" : {
@@ -9635,6 +9695,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach links"
+          }
+        }
+      }
+    },
+    "Move Line Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach unten verschieben"
+          }
+        }
+      }
+    },
+    "Move Line Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach oben verschieben"
           }
         }
       }
@@ -12761,6 +12841,16 @@
         }
       }
     },
+    "Removes one level of indentation from the selected lines." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt eine Einrückungsebene aus den ausgewählten Zeilen."
+          }
+        }
+      }
+    },
     "Removes the text" : {
       "localizations" : {
         "de" : {
@@ -13827,6 +13917,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das PDF teilen"
+          }
+        }
+      }
+    },
+    "Shift Left" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach links rücken"
+          }
+        }
+      }
+    },
+    "Shift Right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach rechts rücken"
           }
         }
       }
@@ -15143,6 +15253,26 @@
         }
       }
     },
+    "Swaps the caret's line, or the selected lines, with the line above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauscht die Zeile am Cursor oder die ausgewählten Zeilen mit der Zeile darüber."
+          }
+        }
+      }
+    },
+    "Swaps the caret's line, or the selected lines, with the line below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauscht die Zeile am Cursor oder die ausgewählten Zeilen mit der Zeile darunter."
+          }
+        }
+      }
+    },
     "Switch Anyway" : {
       "localizations" : {
         "de" : {
@@ -16233,6 +16363,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Turns the selected lines into // comments, or back when all of them are comments." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die ausgewählten Zeilen zu //-Kommentaren, oder zurück, wenn alle schon Kommentare sind."
           }
         }
       }
