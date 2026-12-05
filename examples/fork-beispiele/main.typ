@@ -24,8 +24,8 @@ Dateien selbst. Fertige Ergebnisse liegen in `ausgabe/`.
   ..bereich("01-sprache.typ")[
     `match`, Typmuster, Musterwerte, Typhinweise, `is`, eigene Typen mit
     `let type` (mit Set-, Get- und Show-Regeln, Abfragen, Import aus
-    `01-sprache-modul.typ`), Typen zur Laufzeit, `revoke`, `within`,
-    `freeze`, sich gegenseitig aufrufende Funktionen, `log`/`warn`/Info
+    `01-sprache-modul.typ`), Typen zur Laufzeit, `revoke`, `unset`,
+    `within`, `freeze`, sich gegenseitig aufrufende Funktionen, `log`/`warn`/Info
   ],
   ..bereich("02-layout.typ")[
     Umflossene Gleitobjekte, Initialen (`drop-cap`), Endnoten, verkettete

@@ -384,6 +384,8 @@ private func previewRequest() -> AssistantRequest {
     @Test func rankingPutsTheNamedEntryFirst() {
         #expect(TypstDocs.search("table cell merge").first?.name == "table.cell")
         #expect(TypstDocs.search("show rule").first?.name == "show rule")
+        #expect(TypstDocs.search("unset").first?.name == "unset rule")
+        #expect(TypstDocs.search("revoke").first?.name == "revoke rule")
         #expect(TypstDocs.search("#figure(").first?.name == "figure")
         #expect(TypstDocs.search("how do I make text bold").map(\.name).contains("strong"))
         #expect(TypstDocs.search("zzqqx").isEmpty && TypstDocs.search("   ").isEmpty)

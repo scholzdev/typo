@@ -310,12 +310,13 @@ andere eingefangene Werte einen anderen.
 - `type(a)`: #type(a), `a() is a`: #(a() is a), `a() is b`: #(a() is b)
 ```)
 
-= `revoke`-Regeln
+= `revoke`- und `unset`-Regeln
 
 `revoke selektor` hebt Show-Regeln für passende Elemente im restlichen
-Bereich auf, `revoke set element` setzt alle Set-Regeln für dieses Element auf
-die Standardwerte zurück. Eingebaute Darstellungen bleiben erhalten, und
-Regeln nach dem `revoke` wirken wieder.
+Bereich auf, `unset element` setzt alle Set-Regeln für dieses Element auf
+die Standardwerte zurück, `unset element(feld, ...)` nur die genannten Felder.
+Eingebaute Darstellungen bleiben erhalten, und Regeln nach dem `revoke` oder
+`unset` wirken wieder.
 
 #zeige(```typ
 #show emph: set text(red)
@@ -332,7 +333,12 @@ _wieder rot_ und `wieder umrahmt`
 Groß und blau.
 
 #[
-  #revoke set text
+  #unset text(fill)
+  Wieder schwarz, aber noch groß.
+]
+
+#[
+  #unset text
   Zurück auf die Standardwerte von `text` (auch die Größe der Vorlage).
 ]
 

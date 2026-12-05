@@ -46,7 +46,7 @@ macOS-Systemschriften: _Hiragino Mincho ProN_ (Ruby, Warichu), _Geeza Pro_
 | Show-Regeln auf eigenen Typen (`show typ`, `typ.where(...)`) | `01-sprache.typ` | Abschnitt 8 |
 | Abfragen, Labels und Zähler für eigene Typen | `01-sprache.typ` | Abschnitt 9 |
 | Zur Laufzeit definierte Typen | `01-sprache.typ` | Abschnitt 10 |
-| `revoke`- und `revoke set`-Regeln | `01-sprache.typ` | Abschnitt 11 |
+| `revoke`- und `unset`-Regeln (auch einzelne Felder) | `01-sprache.typ` | Abschnitt 11 |
 | `within`-Selektoren in Show-Regeln | `01-sprache.typ` | Abschnitt 12 |
 | `freeze` (auch mit `key:`) | `01-sprache.typ` | Abschnitt 13 |
 | Benachbarte Funktionsdefinitionen rufen sich gegenseitig auf | `01-sprache.typ` | Abschnitt 14; der Hinweis „only defined later“ nur als Code-Kommentar |
@@ -180,8 +180,9 @@ Einige Neuerungen sieht man nur im Editor (Typo nutzt den Fork):
 
 - Hover über `sinc` oder `hinweis` aus `werkzeuge/modul.typ` zeigt die
   Doc-Kommentare und die Parametertypen.
-- Autovervollständigung für `match`, für `revoke` und für Argumente mit
-  Typhinweis (etwa bei `farbe` in `hinweis(farbe: ...)` Werte vom Typ `color`).
+- Autovervollständigung für `match`, für `revoke`, für `unset` (auch Feldnamen
+  in `unset text(...)`) und für Argumente mit Typhinweis (etwa bei `farbe` in
+  `hinweis(farbe: ...)` Werte vom Typ `color`).
 - Der Linter läuft im Editor mit: `werkzeuge/lint.typ` zeigt dieselben
   Befunde wie `typst check --lint`.
 - Wird eine Variable benutzt, bevor sie definiert ist, weist die
