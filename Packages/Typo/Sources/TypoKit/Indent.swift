@@ -21,6 +21,25 @@ public enum Indent {
         line.firstMatch(of: /^\s*(?:[-+]|\d+\.|\/)(?:\s|$)/) != nil
     }
 
+    /// The list marker starting at `location` ("- ", "+ ", "/ ", "3. "): where it ends, and the marker of the next item.
+    static func listItem(_ ns: NSString, at location: Int) -> (end: Int, next: String)? {
+        var i = location
+        while i < ns.length, (0x30...0x39).contains(ns.character(at: i)) { i += 1 }
+        let digits = ns.substring(with: NSRange(location: location, length: i - location))
+        let marker: String
+        if !digits.isEmpty {
+            guard i < ns.length, ns.character(at: i) == 0x2E, let n = Int(digits) else { return nil }
+            i += 1
+            marker = "\(n + 1). "
+        } else {
+            guard i < ns.length, [0x2D, 0x2B, 0x2F].contains(ns.character(at: i)) else { return nil }
+            marker = ns.substring(with: NSRange(location: i, length: 1)) + " "
+            i += 1
+        }
+        guard i < ns.length, ns.character(at: i) == 0x20 else { return nil }
+        return (i + 1, marker)
+    }
+
     // MARK: Enter
 
     /// Enter: the new line keeps the indentation of the current one, one level deeper after an opening bracket.
@@ -35,6 +54,20 @@ public enum Indent {
         let blankBefore = indent.utf16.count == sel.location - lineStart
         let start = blankBefore ? lineStart : sel.location
         let end = NSMaxRange(sel)
+
+        if mode == .markup, let item = listItem(ns, at: lineStart + indent.utf16.count), sel.location >= item.end {
+            var contentsEnd = 0
+            ns.getLineStart(nil, end: nil, contentsEnd: &contentsEnd, for: NSRange(location: lineStart, length: 0))
+            let rest = ns.substring(with: NSRange(location: item.end, length: max(contentsEnd - item.end, 0)))
+            if rest.allSatisfy({ $0 == " " || $0 == "\t" }) {
+                // An empty item ends the list: Return clears its line instead of starting another one.
+                let range = NSRange(location: lineStart, length: max(end, contentsEnd) - lineStart)
+                return TextEdit(range: range, replacement: "", selection: NSRange(location: lineStart, length: 0))
+            }
+            let r = "\n" + indent + item.next
+            return TextEdit(range: NSRange(location: start, length: end - start), replacement: r,
+                            selection: NSRange(location: start + r.utf16.count, length: 0))
+        }
 
         let before = sel.location > lineStart ? ns.character(at: sel.location - 1) : 0
         let after = end < ns.length ? ns.character(at: end) : 0
