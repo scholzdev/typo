@@ -242,7 +242,7 @@ extension EditorView.Coordinator {
     /// The centered column in Focus Mode (recomputed on every resize), the usual margins otherwise. Typewriter
     /// scrolling adds half a screen above and below so the first and last lines can sit in the middle too.
     func fitColumn(_ on: Bool? = nil, typewriter: Bool? = nil) {
-        guard let tv = textView, let scroll = tv.enclosingScrollView else { return }
+        guard let tv = textView as? EditorTextView, let scroll = tv.enclosingScrollView else { return }
         var inset = NSSize(width: 4, height: 8)
         if on ?? (layout?.focus == true) {
             let char = ("0" as NSString).size(withAttributes: [.font: Highlighter.baseFont]).width
@@ -252,11 +252,12 @@ extension EditorView.Coordinator {
                 inset.height = max(8, floor(scroll.contentView.bounds.height / 2))
             }
         }
-        if tv.textContainerInset != inset {
+        if tv.margins != inset {
             (scroll as? AnchoredScrollView)?.holdAnchor()
-            tv.textContainerInset = inset
+            tv.setMargins(inset, overscroll: tv.overscroll)
             (scroll as? AnchoredScrollView)?.settleAnchor()
         }
+        applyOverscroll()
     }
 
     /// Esc leaves Focus Mode; Option-Esc and F5 still complete.
@@ -291,16 +292,6 @@ final class AnchoredScrollView: NSScrollView {
         minimap?.place(in: self)
     }
     private var generation = 0
-
-    /// The overscroll space below the last line belongs to no view, so a click or a drag starting there would
-    /// do nothing: hand it to the text view, which puts the caret at the end and selects from there.
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        let hit = super.hitTest(point)
-        guard hit === self || hit === contentView, let doc = documentView,
-              contentView.frame.contains(convert(point, from: superview)),
-              doc.convert(point, from: superview).y > doc.bounds.maxY else { return hit }
-        return doc
-    }
 
     override func setFrameSize(_ size: NSSize) {
         if size.width != frame.width { holdAnchor() }

@@ -262,7 +262,7 @@ extension LineNumberRuler {
         guard let tv = textView, let tlm = tv.textLayoutManager, let tcs = tv.textContentStorage else { return super.mouseDown(with: event) }
         let p = tv.convert(event.locationInWindow, from: nil)
         // Below the last line (the overscroll space) a press starts a selection from the end, as in the text.
-        if p.y > tv.bounds.maxY - tv.textContainerInset.height {
+        if p.y > ((tv as? EditorTextView)?.textBottom ?? tv.bounds.maxY - tv.textContainerInset.height) {
             window?.makeFirstResponder(tv)
             return tv.mouseDown(with: event)
         }
