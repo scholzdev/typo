@@ -87,7 +87,10 @@ struct PairEditTests {
     @Test func backspaceDeletesEmptyAutoPair() {
         let del = PairAction.edit(range: NSRange(location: 1, length: 2), replacement: "", selection: caret(1), autoCloser: nil)
         #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: [2]) == del)
-        #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: []) == .none)       // typed by hand
+        #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: []) == del)         // brackets: typed by hand too
+        #expect(PairEdit.decideBackspace(text: "a[]", selection: caret(2), autoInserted: []) == del)
+        #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(2), autoInserted: []) == .none)    // `"a"|"b"`: maybe two strings
+        #expect(PairEdit.decideBackspace(text: "a)(", selection: caret(2), autoInserted: []) == .none)
         #expect(PairEdit.decideBackspace(text: "a(x)", selection: caret(3), autoInserted: [3]) == .none)     // not empty
         #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(2), autoInserted: [2]) == del)
         #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: [2], marked: true) == .none)

@@ -30,7 +30,7 @@ import AppKit
 
     func trackAutoClosers(_ closers: [Int]) { autoClosers.formUnion(closers) }
 
-    /// Backspace of one cursor between an auto-inserted empty pair, as a multi-cursor edit; nil otherwise.
+    /// Backspace of one cursor in an empty pair (see `PairEdit.decideBackspace`), as a multi-cursor edit; nil otherwise.
     func pairBackspaceEdit(_ r: NSRange, enabled: Bool) -> MultiCursor.Edit? {
         guard case .edit(let range, let text, let sel, _) = PairEdit.decideBackspace(text: storage.string, selection: r, autoInserted: autoClosers, enabled: enabled) else { return nil }
         return MultiCursor.Edit(range: range, text: text, caret: sel)
