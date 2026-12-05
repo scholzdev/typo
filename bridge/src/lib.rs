@@ -2005,7 +2005,7 @@ fn signature_at(w: &TbWorld, src: &Source, cursor: usize, known: Option<&Value>)
 }
 
 /// One parameter as Quick Help and signature help show it, in the fork's syntax: `..children: content`,
-/// `loud = false`, `size: length = 10pt`, `name: str`, `name`.
+/// `loud = false`, `size: length = 10pt`, `name: str`, `_ name: str`, `name`.
 fn param_label(p: &typst::foundations::ParamInfo) -> String {
     use typst::foundations::{ClosureParamInfo, ParamInfo, Repr};
     match p {
@@ -2013,7 +2013,9 @@ fn param_label(p: &typst::foundations::ParamInfo) -> String {
         ParamInfo::Closure(c) => {
             let ty = c.v.hint().map(|h| format!(": {}", h.repr())).unwrap_or_default();
             match &c.v {
+                ClosureParamInfo::Pos { name: Some(name), hint: Some(_), .. } => format!("_ {name}{ty}"),
                 ClosureParamInfo::Pos { name, .. } => format!("{}{ty}", name.as_deref().unwrap_or("_")),
+                ClosureParamInfo::NamedRequired { name, .. } => format!("{name}{ty}"),
                 ClosureParamInfo::Sink { name, .. } => format!("..{}{ty}", name.as_deref().unwrap_or("")),
                 ClosureParamInfo::Named { name, default, .. } => format!("{name}{ty} = {}", default.repr()),
             }
@@ -2574,7 +2576,8 @@ fn signature_help(w: &TbWorld, src: &Source, cursor: usize) -> Option<SignatureH
         let (name, docs, positional, named, variadic) = match &p {
             ParamInfo::Native(n) => (n.name.to_string(), n.docs.to_string(), n.positional, n.named, n.variadic),
             ParamInfo::Closure(c) => match &c.v {
-                ClosureParamInfo::Pos { name, .. } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, false),
+                ClosureParamInfo::Pos { name, by_name, .. } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, *by_name && name.is_some(), false),
+                ClosureParamInfo::NamedRequired { name, .. } => (name.to_string(), String::new(), false, true, false),
                 ClosureParamInfo::Sink { name, .. } => (name.as_ref().map_or_else(String::new, |n| n.to_string()), String::new(), true, false, true),
                 ClosureParamInfo::Named { name, .. } => (name.to_string(), String::new(), false, true, false),
             },
