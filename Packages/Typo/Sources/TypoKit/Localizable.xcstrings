@@ -227,6 +227,16 @@
         }
       }
     },
+    "Add `()` to call `%@`" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`()` ergänzen, um `%@` aufzurufen"
+          }
+        }
+      }
+    },
     "Add `alt: \"\"`" : {
       "localizations" : {
         "de" : {
@@ -293,6 +303,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Booktabs"
+          }
+        }
+      }
+    },
+    "Call `%@` on each element" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`%@` für jedes Element aufrufen"
           }
         }
       }

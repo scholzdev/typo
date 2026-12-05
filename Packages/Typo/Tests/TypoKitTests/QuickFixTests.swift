@@ -40,8 +40,39 @@ import TypoTestSupport
         #expect(QuickFixes.mayFix(d("unknown variable `foo`")))
         #expect(QuickFixes.mayFix(d("label `<x>` does not exist in the document")))
         #expect(QuickFixes.mayFix(d("file not found (searched at /tmp/a.png)")))
+        #expect(QuickFixes.mayFix(d("`len` is a method, not a field")))
+        #expect(!QuickFixes.mayFix(d("type array has no method `capitalize`")))
         #expect(!QuickFixes.mayFix(d("expected expression")))
         #expect(!QuickFixes.mayFix(d("unknown variable `foo`", .detached)))
+    }
+
+    @Test func methodNotFieldAddsParens() async throws {
+        let (p, b) = try await Self.project(["main.typ": "#let xs = (\"a\", \"bc\")\n#xs.map(.len)\n"])
+        let fixes = await Self.fixes(p)
+        #expect(fixes.map(\.title) == ["Add `()` to call `len`"])
+        try await Self.apply(fixes[0], in: p)
+        #expect(b.storage.string == "#let xs = (\"a\", \"bc\")\n#xs.map(.len())\n")
+        #expect(p.diagnostics.isEmpty)
+    }
+
+    @Test func arrayMethodMapsOverElements() async throws {
+        for (call, want) in [("capitalize()", "map(.capitalize())"), ("split(\")\")", "map(.split(\")\"))")] {
+            let src = "#let people = ((name: \"flo\"),)\n#repr(people.map(.name).\(call))\n"
+            let (p, b) = try await Self.project(["main.typ": src])
+            let target = "people.map(.name)." + call.prefix { $0 != "(" }
+            let range = (src as NSString).range(of: target)
+            let name = String(call.prefix { $0 != "(" })
+            let hint = "call it on each element with `.map(.\(name)())`"
+            let d = Diagnostic(id: 0, severity: .error, message: "type array has no method `\(name)`", hints: [hint], origin: .project(Location(file: Self.main, range: range)))
+            #expect(QuickFixes.mayFix(d))
+            let fixes = await p.quickFixes(for: d)
+            #expect(fixes.map(\.title) == ["Call `\(name)` on each element"])
+            try await Self.apply(fixes[0], in: p)
+            #expect(b.storage.string == "#let people = ((name: \"flo\"),)\n#repr(people.map(.name).\(want))\n")
+            let bare = Diagnostic(id: 0, severity: .error, message: d.message, hints: [], origin: d.origin)
+            #expect(!QuickFixes.mayFix(bare))
+            #expect(await p.quickFixes(for: bare).isEmpty)
+        }
     }
 
     @Test func unknownLabelChangesToClosest() async throws {

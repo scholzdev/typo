@@ -11,9 +11,20 @@ public enum QuickFixes {
         case unknownFont(String)
         case accessibility(Accessibility.Rule)
         case packageUpdate(name: String, version: String)
+        case arrayMethod(String)
+        case methodNotField(String)
     }
 
-    static func kind(of message: String) -> Kind? {
+    static func kind(of message: String, hints: [String] = []) -> Kind? {
+        if message.hasPrefix("type array has no method `"), message.hasSuffix("`"),
+           hints.contains(where: { $0.hasPrefix("call it on each element with ") }) {
+            let name = message.dropFirst("type array has no method `".count).dropLast()
+            return name.isEmpty || name.contains("`") ? nil : .arrayMethod(String(name))
+        }
+        if message.hasPrefix("`"), message.hasSuffix("` is a method, not a field") {
+            let name = message.dropFirst().dropLast("` is a method, not a field".count)
+            return name.isEmpty || name.contains("`") ? nil : .methodNotField(String(name))
+        }
         if message.hasPrefix("unknown variable `"), message.hasSuffix("`") {
             let name = message.dropFirst("unknown variable `".count).dropLast()
             return name.isEmpty || name.contains("`") ? nil : .unknownVariable(String(name))
@@ -55,7 +66,7 @@ public enum QuickFixes {
     /// Cheap, message-only: whether `d` is a kind we may fix (for the lightbulb).
     public static func mayFix(_ d: Diagnostic) -> Bool {
         guard case .project = d.origin else { return false }
-        return kind(of: d.message) != nil
+        return kind(of: d.message, hints: d.hints) != nil
     }
 
     /// Optimal-string-alignment distance (Levenshtein plus adjacent transpositions), case-insensitive.
@@ -91,7 +102,7 @@ public enum QuickFixes {
 extension Project {
     /// Fixes for `d`, best first; empty when none applies. Never a fix that changes nothing.
     public func quickFixes(for d: Diagnostic) async -> [QuickFix] {
-        guard case .project(let loc) = d.origin, let kind = QuickFixes.kind(of: d.message) else { return [] }
+        guard case .project(let loc) = d.origin, let kind = QuickFixes.kind(of: d.message, hints: d.hints) else { return [] }
         if case .accessibility = kind { _ = try? await open(loc.file) }      // hints name files that may not be open yet
         guard let text = buffer(for: loc.file)?.storage.string as NSString?,
               NSMaxRange(loc.range) <= text.length else { return [] }
@@ -110,6 +121,10 @@ extension Project {
         case .packageUpdate(let name, let version):
             let sources = textSources(where: FileKind.isTypst).compactMap(\.loaded)
             return await Task.detached { PackageUpdates.fixes(name: name, to: version, at: loc, sources: sources) }.value
+        case .arrayMethod(let name): return arrayMethodFixes(name, loc, text)
+        case .methodNotField(let name):
+            guard shown == name else { return [] }
+            return [QuickFix(title: String(localized: "Add `()` to call `\(name)`", bundle: .module), edits: [loc.file: [Replacement(range: NSRange(location: NSMaxRange(loc.range), length: 0), text: "()")]])]
         case .accessibility(let rule): return Accessibility.fixes(rule, file: loc.file, range: loc.range, text: text as String, language: Accessibility.systemLanguage)
         }
     }
@@ -152,6 +167,31 @@ extension Project {
             fixes.append(QuickFix(title: String(localized: "Change to `\(new)`", bundle: .module), edits: [loc.file: [Replacement(range: loc.range, text: new)]]))
         }
         return fixes
+    }
+
+    /// `xs.name(args)` -> `xs.map(.name(args))`: `map(.` before the name, `)` after the call's closing paren.
+    private func arrayMethodFixes(_ name: String, _ loc: Location, _ text: NSString) -> [QuickFix] {
+        let end = NSMaxRange(loc.range), nameLen = (name as NSString).length
+        guard loc.range.length > nameLen, text.substring(with: NSRange(location: end - nameLen, length: nameLen)) == name,
+              text.character(at: end - nameLen - 1) == 46 /* . */, end < text.length, text.character(at: end) == 40 /* ( */ else { return [] }
+        var depth = 0, i = end, inString = false
+        while i < text.length {
+            let c = text.character(at: i)
+            if inString {
+                if c == 92 { i += 1 } else if c == 34 { inString = false }
+            } else if c == 34 { inString = true
+            } else if c == 40 { depth += 1
+            } else if c == 41 {
+                depth -= 1
+                if depth == 0 {
+                    return [QuickFix(title: String(localized: "Call `\(name)` on each element", bundle: .module), edits: [loc.file: [
+                        Replacement(range: NSRange(location: end - nameLen, length: 0), text: "map(."),
+                        Replacement(range: NSRange(location: i + 1, length: 0), text: ")")]])]
+                }
+            }
+            i += 1
+        }
+        return []
     }
 
     private func pathFixes(_ loc: Location, _ shown: String) -> [QuickFix] {
