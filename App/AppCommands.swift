@@ -102,7 +102,8 @@ struct AppCommand: Identifiable {
                 let d = UserDefaults.standard
                 let format = d.bool(forKey: SettingsKey.formatOnSave)
                     ? (width: d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80, indent: d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2) : nil
-                project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines())
+                project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines(),
+                                                   finalLineBreak: FilePreferences.finalLineBreak())
                 Task { try? await project.saveAll() }
             }
         }]]

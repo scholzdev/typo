@@ -270,6 +270,9 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     }
 
     /// The shared disk-read task for `path`, created and registered in `opening` synchronously.
+    /// While the final line break goes in at open, which must not keep a preview tab.
+    @ObservationIgnored private var addingLineBreak = false
+
     @discardableResult private func startOpening(_ path: RelPath) -> Task<Buffer, any Error> {
         if let t = opening[path] { return t }
         if let b = buffers[path] { return Task { b } }
@@ -284,6 +287,13 @@ public struct FileNode: Identifiable, Sendable, Equatable {
             self.anchorBookmarks(in: b)
             self.diskHashes[path] = text.hashValue
             self.identify(path)
+            if settings.finalLineBreak, let edit = FinalLineBreak.edit(in: text) {
+                b.undoManager.disableUndoRegistration()
+                self.addingLineBreak = true
+                b.apply([edit])
+                self.addingLineBreak = false
+                b.undoManager.enableUndoRegistration()
+            }
             return b
         }
         opening[path] = task
@@ -296,7 +306,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         if buffers[path]?.isDirty == false { dirtyRevision += 1 }
         buffers[path]?.lastSeq = e.seq
         hasUnsavedChanges = true
-        if tabs.preview == path { tabs.makePermanent(path) }
+        if tabs.preview == path, !addingLineBreak { tabs.makePermanent(path) }   // the break added at open is no edit of yours
         if BibliographyFile.isBibliography(path.raw) { bibliographyRevision += 1 }
         log.append(e)
         engine.send(.edit(e))
