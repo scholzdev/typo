@@ -161,13 +161,33 @@ struct PreviewPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PreviewView(project: project).safeAreaInset(edge: .top, spacing: 0) { PreviewToolbar(project: project, popOut: popOut) }
+            PreviewToolbar(project: project, popOut: popOut)
+            PreviewView(project: project)
             PreviewBottomBar(isOn: stripShown) {
                 project.preview.showsNotes = !project.preview.notesShown
             }
             if stripShown { NotesStrip(project: project, editorBottom: editorBottom) }
         }
         .task { project.detectPresenterContent() }
+    }
+}
+
+/// The preview column's one tab, drawn like an editor tab of a pane without the caret (`EditorTabBar`).
+private struct PreviewTab: View {
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "doc.richtext").foregroundStyle(.secondary)
+            Text("Preview").lineLimit(1)
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 22)
+        .frame(minWidth: 90, maxWidth: .infinity)
+        .frame(height: 24)
+        .background(Color.primary.opacity(0.08), in: Capsule())
+        .background(Color.primary.opacity(0.06), in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits([.isHeader, .isSelected])
     }
 }
 
@@ -183,90 +203,96 @@ struct PreviewToolbar: View {
     private func percent(_ p: Int) -> String { (Double(p) / 100).formatted(.percent.precision(.fractionLength(0))) }
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            // Narrow previews get fewer clusters instead of a toolbar that runs off both sides; the rest goes into "More".
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { zoomCluster; pageCluster; Spacer(minLength: 0); actionsCluster }
-                HStack(spacing: 8) { zoomCluster; pageCluster; Spacer(minLength: 0); GlassCluster { moreMenu(zoom: false) } }
-                HStack(spacing: 8) { pageCluster; Spacer(minLength: 0); GlassCluster { moreMenu(zoom: true) } }
-            }
+        // Like an editor pane's tab bar: one "Preview" tab on the grey track, the controls at its end. Narrow previews
+        // fold the controls into "More" instead of a bar that runs off the side.
+        ViewThatFits(in: .horizontal) {
+            bar { zoomControls; separator; pageControls; separator; toggles; moreMenu(zoom: false) }
+            bar { zoomMenu; pageButton; moreMenu(zoom: true, toggles: true) }
+            bar { moreMenu(zoom: true, toggles: true) }
         }
-        .controlSize(.large)
-        .padding()
+        .frame(height: 30)
+        .background(.background)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
-    private var zoomCluster: some View {
-        GlassCluster {
-            Button("Zoom Out", systemImage: "minus.magnifyingglass") { preview.zoom(by: 0.8) }
-                .help("Zoom Out")
-            Menu(percent(PreviewMath.percent(zoom: preview.zoom, fitWidth: preview.fitWidth, pageWidth: pageWidth))) {
-                ForEach(PreviewMath.presets, id: \.self) { p in
-                    Button(percent(p)) { preview.set(zoom: PreviewMath.zoom(percent: p, fitWidth: preview.fitWidth, pageWidth: pageWidth)) }
-                }
-                Divider()
-                Picker("Fit", selection: Bindable(preview).fit) {
-                    ForEach(PreviewFit.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                Divider()
-                Toggle("Dark Pages", systemImage: "circle.lefthalf.filled", isOn: Bindable(preview).darkPages)
-            }
-            .menuStyle(.button)
-            .monospacedDigit()
-            .fixedSize()
-            .help("Zoom relative to the page's natural size")
-            .accessibilityLabel("Zoom")
-            Button("Zoom In", systemImage: "plus.magnifyingglass") { preview.zoom(by: 1.25) }
-                .help("Zoom In")
-            Button("Fit Width", systemImage: "arrow.left.and.right.square") { preview.fit = .width }
-                .help("Fit Width")
-        }
-        .labelStyle(.iconOnly)
-    }
-
-    private var pageCluster: some View {
-        GlassCluster {
-            ClusterToggle(title: "Page Thumbnails", symbol: "sidebar.squares.left", isOn: Bindable(preview).showsThumbnails)
+    private func bar(@ViewBuilder controls: () -> some View) -> some View {
+        HStack(spacing: 0) {
+            PreviewTab()
+                .padding(.leading, 6)
+            HStack(spacing: 2) { controls() }
+                .buttonStyle(.accessoryBar)
                 .labelStyle(.iconOnly)
-                .help("Show page thumbnails")
-            Button { pageField = "\(page)"; pagePopover = true } label: { Text("Page \(page) of \(preview.pages.count)").monospacedDigit().fixedSize() }
-                .disabled(preview.pages.isEmpty)
-                .help("Go to a page")
-                .popover(isPresented: $pagePopover, arrowEdge: .bottom) {
-                    HStack {
-                        TextField("Page", text: $pageField).frame(width: 60).onSubmit(go)
-                        Button("Go", action: go).keyboardShortcut(.defaultAction)
-                    }
-                    .padding(12)
-                }
+                .controlSize(.small)
+                .fixedSize()
+                .padding(.horizontal, 6)
         }
     }
 
-    private var actionsCluster: some View {
-        GlassCluster {
-            Button(popOutTitle, systemImage: preview.isPoppedOut ? "arrow.down.backward.square" : "arrow.up.forward.square", action: popOut)
-                .help(preview.isPoppedOut ? "Bring the preview back to the project window" : "Open the preview in its own window")
-            ClusterToggle(title: "Lock Preview", symbol: project.previewLocked ? "lock.fill" : "lock.open", isOn: Bindable(project).previewLocked)
-                .help(project.previewLocked ? "Locked to \(project.main.raw). Unlock to preview the file selected in the sidebar."
-                                            : "Unlocked: selecting a .typ file in the sidebar previews it.")
-            ClusterToggle(title: "Follow Cursor", symbol: "text.cursor", isOn: Bindable(preview).followsCursor)
-                .help("Preview follows the cursor")
-            // In the project window these sit in the window toolbar; a popped-out preview has no other place for them.
-            if preview.isPoppedOut {
-                Button("Start Presentation", systemImage: "play.rectangle", action: present)
-                    .disabled(preview.pages.isEmpty)
-                    .help("Present the pages full screen")
-                Button("Share PDF", systemImage: "square.and.arrow.up") { Task { await share() } }
-                    .help("Share the PDF")
-                    .background(ShareAnchor(box: anchor))
+    private var separator: some View { Divider().frame(height: 14).padding(.horizontal, 3) }
+
+    private var zoomMenu: some View {
+        Menu(percent(PreviewMath.percent(zoom: preview.zoom, fitWidth: preview.fitWidth, pageWidth: pageWidth))) {
+            ForEach(PreviewMath.presets, id: \.self) { p in
+                Button(percent(p)) { preview.set(zoom: PreviewMath.zoom(percent: p, fitWidth: preview.fitWidth, pageWidth: pageWidth)) }
             }
+            Divider()
+            Picker("Fit", selection: Bindable(preview).fit) {
+                ForEach(PreviewFit.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Divider()
+            Toggle("Dark Pages", systemImage: "circle.lefthalf.filled", isOn: Bindable(preview).darkPages)
         }
-        .labelStyle(.iconOnly)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .monospacedDigit()
+        .fixedSize()
+        .help("Zoom relative to the page's natural size")
+        .accessibilityLabel("Zoom")
+    }
+
+    @ViewBuilder private var zoomControls: some View {
+        Button("Zoom Out", systemImage: "minus.magnifyingglass") { preview.zoom(by: 0.8) }
+            .help("Zoom Out")
+        zoomMenu
+        Button("Zoom In", systemImage: "plus.magnifyingglass") { preview.zoom(by: 1.25) }
+            .help("Zoom In")
+    }
+
+    @ViewBuilder private var pageControls: some View {
+        ClusterToggle(title: "Page Thumbnails", symbol: "sidebar.squares.left", isOn: Bindable(preview).showsThumbnails)
+            .help("Show page thumbnails")
+        pageButton
+    }
+
+    private var pageButton: some View {
+        Button { pageField = "\(page)"; pagePopover = true } label: {
+            Text(verbatim: "\(page) / \(preview.pages.count)").monospacedDigit().fixedSize()
+        }
+        .labelStyle(.titleOnly)
+        .disabled(preview.pages.isEmpty)
+        .help("Go to a page")
+        .accessibilityLabel("Page \(page) of \(preview.pages.count)")
+        .popover(isPresented: $pagePopover, arrowEdge: .bottom) {
+            HStack {
+                TextField("Page", text: $pageField).frame(width: 60).onSubmit(go)
+                Button("Go", action: go).keyboardShortcut(.defaultAction)
+            }
+            .padding(12)
+        }
+    }
+
+    @ViewBuilder private var toggles: some View {
+        ClusterToggle(title: "Lock Preview", symbol: project.previewLocked ? "lock.fill" : "lock.open", isOn: Bindable(project).previewLocked)
+            .help(project.previewLocked ? "Locked to \(project.main.raw). Unlock to preview the file selected in the sidebar."
+                                        : "Unlocked: selecting a .typ file in the sidebar previews it.")
+        ClusterToggle(title: "Follow Cursor", symbol: "text.cursor", isOn: Bindable(preview).followsCursor)
+            .help("Preview follows the cursor")
     }
 
     /// The actions cluster as one menu, and with `zoom` the zoom controls too.
-    private func moreMenu(zoom: Bool) -> some View {
+    private func moreMenu(zoom: Bool, toggles: Bool = false) -> some View {
         Menu {
             if zoom {
                 Button("Zoom In", systemImage: "plus.magnifyingglass") { preview.zoom(by: 1.25) }
@@ -275,9 +301,12 @@ struct PreviewToolbar: View {
                 Toggle("Dark Pages", systemImage: "circle.lefthalf.filled", isOn: Bindable(preview).darkPages)
                 Divider()
             }
-            Toggle("Lock Preview", systemImage: "lock", isOn: Bindable(project).previewLocked)
-            Toggle("Follow Cursor", systemImage: "text.cursor", isOn: Bindable(preview).followsCursor)
-            Divider()
+            if toggles {
+                Toggle("Page Thumbnails", systemImage: "sidebar.squares.left", isOn: Bindable(preview).showsThumbnails)
+                Toggle("Lock Preview", systemImage: "lock", isOn: Bindable(project).previewLocked)
+                Toggle("Follow Cursor", systemImage: "text.cursor", isOn: Bindable(preview).followsCursor)
+                Divider()
+            }
             Button(popOutTitle, systemImage: preview.isPoppedOut ? "arrow.down.backward.square" : "arrow.up.forward.square", action: popOut)
             if preview.isPoppedOut {
                 Button("Start Presentation", systemImage: "play.rectangle", action: present).disabled(preview.pages.isEmpty)
