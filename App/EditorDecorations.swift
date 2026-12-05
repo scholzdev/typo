@@ -417,9 +417,29 @@ import TypstEngine
             return true
         }
         (window?.isKeyWindow == true ? Highlighter.style.colors.selection : Highlighter.style.colors.inactiveSelection).setFill()
-        for r in SelectionShape.lineRects(segments) {
-            NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4).fill()
+        // One shape across lines as in Xcode: from the text's left edge to its right edge (the visible edge without wrapping).
+        let padding = tv.textContainer?.lineFragmentPadding ?? 0
+        let width = tv.textContainer.map { $0.widthTracksTextView ? $0.size.width : tv.visibleRect.maxX - origin.x } ?? tv.bounds.width
+        let left = origin.x + padding, right = origin.x + width - padding
+        for outline in SelectionShape.outlines(segments, left: left, right: max(right, left)) {
+            Self.roundedPath(outline, radius: 4).fill()
         }
+    }
+
+    /// A polygon with its corners rounded, concave ones too; a radius never takes more than half of a side.
+    static func roundedPath(_ corners: [CGPoint], radius: CGFloat) -> NSBezierPath {
+        let path = NSBezierPath()
+        let n = corners.count
+        guard n > 2 else { return path }
+        func mid(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+        func length(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(b.x - a.x, b.y - a.y) }
+        path.move(to: mid(corners[n - 1], corners[0]))
+        for i in 0..<n {
+            let p = corners[i], prev = corners[(i + n - 1) % n], next = corners[(i + 1) % n]
+            path.appendArc(from: p, to: next, radius: min(radius, length(prev, p) / 2, length(p, next) / 2))
+        }
+        path.close()
+        return path
     }
 }
 
