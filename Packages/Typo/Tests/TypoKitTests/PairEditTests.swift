@@ -96,6 +96,15 @@ struct PairEditTests {
         #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: [2], marked: true) == .none)
     }
 
+    @Test func backspaceAfterAnEmptyBracketPairDeletesBoth() {
+        let del = PairAction.edit(range: NSRange(location: 5, length: 2), replacement: "", selection: caret(5), autoCloser: nil)
+        #expect(PairEdit.decideBackspace(text: "f(len())", selection: caret(7), autoInserted: []) == del)   // `len()|)` -> `len|)`
+        #expect(PairEdit.decideBackspace(text: "f(len[])", selection: caret(7), autoInserted: []) == del)
+        #expect(PairEdit.decideBackspace(text: "f(len(x))", selection: caret(8), autoInserted: []) == .none)  // not empty
+        #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(3), autoInserted: []) == .none)    // quotes stay single
+        #expect(PairEdit.decideBackspace(text: "a(]", selection: caret(3), autoInserted: []) == .none)
+    }
+
     @Test func trackedClosersFollowEdits() {
         #expect(PairEdit.shift([5], edit: NSRange(location: 2, length: 0), newLength: 3) == [8])
         #expect(PairEdit.shift([5], edit: NSRange(location: 5, length: 0), newLength: 1) == [6])    // typed right before it
