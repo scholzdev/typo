@@ -34,7 +34,7 @@
 Ein eigener Typ hat Felder mit Typhinweisen, Methoden und eine eigene
 Darstellung. Er ist zugleich Selektor für Show- und Set-Regeln.
 
-#type punkt(x: int | float, y: int | float) {
+#type punkt(_ x: int | float, _ y: int | float) {
   let laenge(p) = calc.sqrt(p.x * p.x + p.y * p.y)
 }
 #let a = punkt(3, 4)

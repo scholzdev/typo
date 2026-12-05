@@ -91,26 +91,32 @@ Selektor.
 = Typhinweise für Parameter und `let`
 
 Parameter und `let`-Bindungen können nach einem Doppelpunkt einen Typ
-angeben: `x: float`. Ein benannter Parameter hat seinen Standardwert nach `=`,
-mit oder ohne Typ: `groesse: length = 8pt`. Beim Aufruf wird der Wert so
+angeben. Ein Parameter mit Typ ist benannt und wird mit Namen übergeben:
+`titel: str` verlangt `titel: ..`, `notiz: str?` darf fehlen und ist dann
+`none`, und `groesse: length = 8pt` hat einen Standardwert. Ein `_` vor dem
+Namen macht einen Parameter positionell, wie `_ x: float`; mit Namen übergeben
+darf man ihn trotzdem. Parameter ohne Typ sind ebenfalls positionell. Beim Aufruf wird der Wert so
 umgewandelt, wie es eingebaute Funktionen tun (aus `5` wird bei `float` zum
 Beispiel `5.0`). Passt der Wert nicht, bricht die Übersetzung mit einem Fehler
 an der Aufrufstelle ab. Standardwerte werden schon bei der Definition
 geprüft.
 
 #zeige(```typ
-#let plakette(inhalt: content, farbe: color | none = none,
+#let plakette(_ inhalt: content, farbe: color | none = none,
               groesse: length = 8pt) = box(
   fill: farbe, inset: 3pt, text(size: groesse, inhalt),
 )
 
 #plakette[Neu] #plakette("Text", farbe: aqua) #plakette(farbe: yellow, groesse: 12pt)[Groß]
 
-#let als-float(x: float) = x
+#let als-float(_ x: float) = x
 #let wert: float = 1
 
 `als-float(5)` ergibt #repr(als-float(5)) vom Typ #type(als-float(5)), \
 `wert` ist #repr(wert) vom Typ #type(wert).
+
+#let gruss(_ name: str, titel: str?) = [#titel #name]
+#gruss("Ada") / #gruss("Ada", titel: "Dr.") / #gruss(name: "Alan")
 
 #let summe(..zahlen: int) = zahlen.pos().sum()
 Summe: #summe(1, 2, 3)
@@ -127,7 +133,7 @@ gezeigt; der Kommentar gibt die Meldung des Compilers wieder:
 #let n: int = "a"
 // error: expected integer, found string
 
-#let f(x: "links" | "rechts") = x
+#let f(_ x: "links" | "rechts") = x
 #f("oben")
 // error: expected "links" or "rechts"
 ```
@@ -166,7 +172,7 @@ Konstanten des Typs) und eine Standard-Show-Regel enthalten. Ohne Show-Regel ers
 Instanz als ihre Darstellung, etwa `punkt(x: 3, y: 4)`.
 
 #zeige(```typ
-#type punkt(x: int | float, y: int | float) {
+#type punkt(_ x: int | float, _ y: int | float) {
   let ursprung = punkt(0, 0)
   let plus(a, b) = punkt(a.x + b.x, a.y + b.y)
   let laenge(p) = calc.sqrt(p.x * p.x + p.y * p.y)
@@ -213,10 +219,10 @@ exportiert `start = punkt.ursprung`:
 
 = Set- und Get-Regeln für eigene Typen
 
-Benannte Felder eines eigenen Typs lassen sich mit `set` voreinstellen, wie bei
-eingebauten Elementen. Mit `context` liest man den aktuell gültigen Wert
-zurück (Get-Regel), etwa `hinweis.art`. Die Standard-Show-Regel sieht die
-gesetzten Werte.
+Benannte Felder mit Standardwert (auch `T?`) lassen sich mit `set`
+voreinstellen, wie bei eingebauten Elementen. Mit `context` liest man den
+aktuell gültigen Wert zurück (Get-Regel), etwa `hinweis.art`. Die
+Standard-Show-Regel sieht die gesetzten Werte.
 
 #zeige(```typ
 #type hinweis(inhalt, art: "info" | "warnung" = "info") {

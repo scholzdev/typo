@@ -1,7 +1,7 @@
 // Manual test for the fork's language in Typo. Each "CHECK" line says what you should see.
 
 // 1. Highlighting: `type`, `enum`, `is` and `->` are colored like keywords and operators.
-#type point(x: int | float, y: int | float = 0) {
+#type point(_ x: int | float, y: int | float = 0) {
   let length(p) = calc.sqrt(p.x * p.x + p.y * p.y)
   show: it => [(#it.x, #it.y)]
 }
@@ -9,7 +9,7 @@
 
 // 2. Signature help: put the cursor inside the parentheses of `greet(`.
 //    CHECK: `name: str`, `loud: bool = false` (with `=`, not `loud: false`).
-#let greet(name: str, loud: bool = false) -> str = if loud { upper(name) } else { name }
+#let greet(_ name: str, loud: bool = false) -> str = if loud { upper(name) } else { name }
 #greet("ada", loud: true)
 
 // 3. Quick Help / hover on `greet` above. CHECK: same notation, plus `-> str`.
@@ -27,8 +27,8 @@
 
 // 7. Lint `maybe-none`. CHECK: a warning under `name.len()` in `unguarded`, none in `guarded`.
 //    Then put `// @allow maybe-none` on the line above it: the warning goes away.
-#let unguarded(name: str?) = name.len()
-#let guarded(name: str?) = if name != none { name.len() } else { 0 }
+#let unguarded(_ name: str?) = name.len()
+#let guarded(_ name: str?) = if name != none { name.len() } else { 0 }
 #unguarded("abc") #guarded(none)
 
 // 8. Error with a hint: remove the comment marker. CHECK: "expected int -> bool, found function"

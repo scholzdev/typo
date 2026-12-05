@@ -97,8 +97,8 @@ checked when the function returns. A function type like `int -> bool` or
 and after `->`. It checks the number of parameters and their declared types.
 
 #zeige(```typ
-#let perimeter(w: length, h: length) -> length = 2 * (w + h)
-#let sign(x: int) -> str? = if x > 0 { "positive" } else if x < 0 { "negative" }
+#let perimeter(_ w: length, _ h: length) -> length = 2 * (w + h)
+#let sign(_ x: int) -> str? = if x > 0 { "positive" } else if x < 0 { "negative" }
 
 #(perimeter(2cm, 1cm).cm()) cm \
 #repr(sign(3)) #repr(sign(0))
@@ -106,7 +106,7 @@ and after `->`. It checks the number of parameters and their declared types.
 #let wrong() -> int = "three"
 #try { wrong() } catch e [Error: #e.message]
 
-#let apply(f: int -> int, x: int) -> int = f(x)
+#let apply(_ f: int -> int, _ x: int) -> int = f(x)
 #let positive: int -> bool = x => x > 0
 #apply(x => x * 2, 3) #positive(-1) \
 #(calc.abs is int -> int) #(((a, b) => a) is int -> int)
@@ -145,7 +145,7 @@ fields with types and defaults and can be styled with `set`, `unset` and
 `show`. `match` destructures them.
 
 #zeige(```typ
-#enum shape(circle(r: length), rectangle(w: length, h: length = 1cm), empty) {
+#enum shape(circle(_ r: length), rectangle(_ w: length, h: length = 1cm), empty) {
   let width(s) = match s {
     shape.circle(r) => 2 * r,
     shape.rectangle(w, ..) => w,

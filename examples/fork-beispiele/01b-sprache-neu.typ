@@ -99,8 +99,8 @@ wird: nach `:`, nach `is` und nach `->`. Er prüft die Zahl der Parameter und
 ihre angegebenen Typen.
 
 #zeige(```typ
-#let umfang(b: length, h: length) -> length = 2 * (b + h)
-#let vorzeichen(x: int) -> str? = if x > 0 { "positiv" } else if x < 0 { "negativ" }
+#let umfang(_ b: length, _ h: length) -> length = 2 * (b + h)
+#let vorzeichen(_ x: int) -> str? = if x > 0 { "positiv" } else if x < 0 { "negativ" }
 
 #(umfang(2cm, 1cm).cm()) cm \
 #repr(vorzeichen(3)) #repr(vorzeichen(0))
@@ -108,7 +108,7 @@ ihre angegebenen Typen.
 #let falsch() -> int = "drei"
 #try { falsch() } catch e [Fehler: #e.message]
 
-#let anwenden(f: int -> int, x: int) -> int = f(x)
+#let anwenden(_ f: int -> int, _ x: int) -> int = f(x)
 #let positiv: int -> bool = x => x > 0
 #anwenden(x => x * 2, 3) #positiv(-1) \
 #(calc.abs is int -> int) #(((a, b) => a) is int -> int)
@@ -147,7 +147,7 @@ Typen und Voreinstellungen und lassen sich mit `set`, `unset` und `show`
 gestalten. `match` zerlegt sie.
 
 #zeige(```typ
-#enum form(kreis(r: length), rechteck(b: length, h: length = 1cm), leer) {
+#enum form(kreis(_ r: length), rechteck(_ b: length, h: length = 1cm), leer) {
   let breite(f) = match f {
     form.kreis(r) => 2 * r,
     form.rechteck(b, ..) => b,
