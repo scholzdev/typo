@@ -292,6 +292,16 @@ final class AnchoredScrollView: NSScrollView {
     }
     private var generation = 0
 
+    /// The overscroll space below the last line belongs to no view, so a click or a drag starting there would
+    /// do nothing: hand it to the text view, which puts the caret at the end and selects from there.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard hit === self || hit === contentView, let doc = documentView,
+              contentView.frame.contains(convert(point, from: superview)),
+              doc.convert(point, from: superview).y > doc.bounds.maxY else { return hit }
+        return doc
+    }
+
     override func setFrameSize(_ size: NSSize) {
         if size.width != frame.width { holdAnchor() }
         super.setFrameSize(size)
