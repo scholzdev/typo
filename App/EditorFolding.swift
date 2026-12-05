@@ -261,6 +261,11 @@ extension LineNumberRuler {
         if editor?.gitGutter.click(event) == true { return }      // a git change bar at the left edge
         guard let tv = textView, let tlm = tv.textLayoutManager, let tcs = tv.textContentStorage else { return super.mouseDown(with: event) }
         let p = tv.convert(event.locationInWindow, from: nil)
+        // Below the last line (the overscroll space) a press starts a selection from the end, as in the text.
+        if p.y > tv.bounds.maxY - tv.textContainerInset.height {
+            window?.makeFirstResponder(tv)
+            return tv.mouseDown(with: event)
+        }
         guard let frag = tlm.textLayoutFragment(for: CGPoint(x: 0, y: p.y - tv.textContainerOrigin.y)) else { return super.mouseDown(with: event) }
         let start = tcs.offset(of: frag.rangeInElement.location)
         let inRibbon = convert(event.locationInWindow, from: nil).x >= ruleThickness - 13
