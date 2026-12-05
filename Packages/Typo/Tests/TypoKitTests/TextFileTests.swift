@@ -81,6 +81,28 @@ import TypoTestSupport
         await p.reloadChangedFiles()
         #expect(!c.isDirty && !p.changedOnDisk.contains(c.path))
     }
+
+    @Test func finalLineBreakEdit() {
+        #expect(FinalLineBreak.edit(in: "a\nb") == Replacement(range: NSRange(location: 3, length: 0), text: "\n"))
+        #expect(FinalLineBreak.edit(in: "a\nb\n") == nil)
+        #expect(FinalLineBreak.edit(in: "") == nil)
+    }
+
+    @Test @MainActor func openingAddsTheFinalLineBreakWithoutAnUndoStep() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "", "a.typ": "x", "b.typ": "a\nb\n"])
+        p.textFileSettings = { TextFileSettings(finalLineBreak: true) }
+        let a = try await p.open(RelPath("a.typ")!), b = try await p.open(RelPath("b.typ")!)
+        #expect(a.storage.string == "x\n" && a.isDirty && !a.undoManager.canUndo)
+        #expect(b.storage.string == "a\nb\n" && !b.isDirty)
+    }
+
+    @Test @MainActor func savingAddsTheFinalLineBreak() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "x\n"])
+        let a = try await p.open(RelPath("main.typ")!)
+        a.apply([Replacement(range: NSRange(location: 1, length: 1), text: "")])
+        p.prepareDirtyBuffersForSave(format: nil, trimBlankLines: nil, finalLineBreak: true)
+        #expect(a.storage.string == "x\n")
+    }
 }
 
 @Suite struct WhitespaceTrimTests {

@@ -40,7 +40,7 @@ extension Project {
 
     /// The edits an explicit save makes to each unsaved buffer, formatting then trimming, as one undo step per buffer.
     /// `trimBlankLines` nil leaves whitespace alone; false trims content lines; true also empties blank lines.
-    public func prepareDirtyBuffersForSave(format: (width: Int, indent: Int)?, trimBlankLines: Bool?) {
+    public func prepareDirtyBuffersForSave(format: (width: Int, indent: Int)?, trimBlankLines: Bool?, finalLineBreak: Bool = false) {
         for b in buffers.values where b.isDirty {
             b.undoManager.beginUndoGrouping()
             defer { b.undoManager.endUndoGrouping() }
@@ -50,6 +50,7 @@ extension Project {
                 b.apply(WhitespaceTrim.edits(in: text, tokens: b.isTypst ? TypstSyntax.tokens(in: text) : [], blankLines: blank),
                         actionName: format == nil ? "Trim Whitespace" : nil)
             }
+            if finalLineBreak, let edit = FinalLineBreak.edit(in: b.storage.string) { b.apply([edit]) }
         }
     }
 }

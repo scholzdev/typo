@@ -7,6 +7,7 @@ extension SettingsKey {
     static let convertFilesOnSave = "convertFilesOnSave"
     static let trimTrailingWhitespace = "trimTrailingWhitespace"
     static let trimBlankLines = "trimWhitespaceOnlyLines"
+    static let finalLineBreak = "endFilesWithLineBreak"
 }
 
 extension TextEncoding {
@@ -37,8 +38,12 @@ enum FilePreferences {
         let d = UserDefaults.standard
         return TextFileSettings(fallback: (d.string(forKey: SettingsKey.defaultEncoding)).flatMap(TextEncoding.init) ?? .utf8,
                                 lineEnding: (d.string(forKey: SettingsKey.defaultLineEnding)).flatMap(LineEnding.init) ?? .lf,
-                                convertOnSave: d.bool(forKey: SettingsKey.convertFilesOnSave))
+                                convertOnSave: d.bool(forKey: SettingsKey.convertFilesOnSave),
+                                finalLineBreak: finalLineBreak())
     }
+
+    /// Every file ends with a line break, so an empty numbered line follows the last one, as in Xcode.
+    static func finalLineBreak() -> Bool { UserDefaults.standard.object(forKey: SettingsKey.finalLineBreak) as? Bool ?? true }
 
     /// nil: leave whitespace alone; false: trim content lines; true: empty blank lines too.
     static func trimBlankLines() -> Bool? {
@@ -55,6 +60,7 @@ struct TextEditingFileSections: View {
     @AppStorage(SettingsKey.convertFilesOnSave) private var convert = false
     @AppStorage(SettingsKey.trimTrailingWhitespace) private var trim = true
     @AppStorage(SettingsKey.trimBlankLines) private var trimBlank = true
+    @AppStorage(SettingsKey.finalLineBreak) private var finalLineBreak = true
 
     var body: some View {
         Section {
@@ -71,6 +77,7 @@ struct TextEditingFileSections: View {
         Section("When Editing") {
             Toggle("Automatically trim trailing whitespace", isOn: $trim)
             Toggle("Trim whitespace-only lines", isOn: $trimBlank).disabled(!trim)
+            Toggle("End files with a line break", isOn: $finalLineBreak)
             Text("Applies when you save with ⌘S. Autosave never changes your text.").font(.caption).foregroundStyle(.secondary)
         }
     }
