@@ -66,3 +66,14 @@
 }
 #set member(title: "Dr.")
 #member("Ada")
+
+// 16. Field accessors: `.name` is short for `it => it.name` and only reads fields.
+//     CHECK: the preview shows ("Ada", "Alan") / ("Alan", "Ada") / ("Bo", none) / 0.5.
+#let staff = ((name: "Ada", age: 36, boss: (name: "Bo")), (name: "Alan", age: 41, boss: none))
+#repr(staff.map(.name)) / #repr(staff.sorted(key: .age).rev().map(.name)) / #repr(staff.map(.boss?.name)) / #repr(.5)
+
+// 17. Accessors cannot call methods: remove one comment marker at a time.
+//     CHECK: "`len` is a method, not a field" with the hint `it => it.len()`.
+// #("a",).map(.len)
+//     CHECK: "a field accessor cannot call a method".
+// #(1,).map(.len())
