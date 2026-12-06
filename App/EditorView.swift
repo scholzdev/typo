@@ -19,11 +19,7 @@ final class EditorTextView: NSTextView {
     var identifierAt: (@MainActor (Int) -> NSRange?)?
     var onFocusChange: (@MainActor () -> Void)?
 
-    // NSTextView's words end at `-` but run across `.` between letters; Typst names are the other way round.
-    override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
-        if granularity == .selectByWord, proposed.length <= 1, let r = identifierAt?(proposed.location) { return r }
-        return super.selectionRange(forProposedRange: proposed, granularity: granularity)
-    }
+
     /// A selection change while the mouse is still down, which AppKit does not report to the delegate.
     var onSelectionTracking: (@MainActor () -> Void)?
     var tableAtCaret: (@MainActor () -> Bool)?
@@ -279,6 +275,12 @@ final class EditorTextView: NSTextView {
         if mods.contains(.command), perform(clickActions.command, at: i) { return }
         if mods == .option, perform(clickActions.option, at: i) { return }
         if multiMouseDown(event) { return }
+        // NSTextView's words end at `-` but run across `.` between letters; Typst names are the other way round. TextKit 2
+        // selects the word itself on a double-click, so it is taken over here (without word-wise dragging afterwards).
+        if event.clickCount == 2, mods.isEmpty, let r = identifierAt?(i) {
+            setSelectedRange(r)
+            return
+        }
         super.mouseDown(with: event)
     }
 
