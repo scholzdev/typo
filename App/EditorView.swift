@@ -297,24 +297,37 @@ final class EditorTextView: NSTextView {
         if !multiInsert(string, replacementRange) { super.insertText(string, replacementRange: replacementRange) }
     }
     override func copy(_ sender: Any?) { if !multiCopy() { super.copy(sender) } }
-    override func cut(_ sender: Any?) { if !multiCut() && !deleteBlankLine() { super.cut(sender) } }
+    override func cut(_ sender: Any?) {
+        if multiCut() { return }
+        if selectedRange().length == 0 && !selectLineForCut() { return }
+        super.cut(sender)
+    }
 
-    /// Cut with nothing selected on a blank line deletes the line; there is nothing to copy.
-    private func deleteBlankLine() -> Bool {
-        let caret = selectedRange()
+    /// Cut stays enabled with nothing selected: it then takes the whole line.
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(cut(_:)) { return isEditable }
+        return super.validateUserInterfaceItem(item)
+    }
+
+    /// Selects the caret's line for a cut and returns true. A blank line is only
+    /// deleted, so the clipboard keeps what it had, and this returns false.
+    private func selectLineForCut() -> Bool {
         let text = string as NSString
-        guard caret.length == 0 else { return false }
-        var line = text.lineRange(for: caret)
-        guard text.substring(with: line).allSatisfy(\.isWhitespace) else { return false }
+        var line = text.lineRange(for: selectedRange())
         if line.length == 0 {                      // the empty last line: take the line break before it
             guard line.location > 0 else { return false }
             line = NSRange(location: line.location - 1, length: 1)
         }
-        guard shouldChangeText(in: line, replacementString: "") else { return true }
-        replaceCharacters(in: line, with: "")
-        didChangeText()
-        setSelectedRange(NSRange(location: line.location, length: 0))
-        return true
+        guard text.substring(with: line).allSatisfy(\.isWhitespace) else {
+            setSelectedRange(line)
+            return true
+        }
+        if shouldChangeText(in: line, replacementString: "") {
+            replaceCharacters(in: line, with: "")
+            didChangeText()
+            setSelectedRange(NSRange(location: line.location, length: 0))
+        }
+        return false
     }
     override func selectAll(_ sender: Any?) { clearExtras(); super.selectAll(sender) }
     /// Vim mode (App/VimMode.swift): takes the key first while the setting is on.
