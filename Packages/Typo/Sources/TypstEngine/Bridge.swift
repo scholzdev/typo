@@ -323,8 +323,18 @@ public final class Snapshot: @unchecked Sendable {      // handle immutable; TbS
 
     /// Zero copy: the provider's release callback frees the Rust buffer.
     @concurrent public func render(page: Int, pixelsPerPoint: Float) async -> CGImage? {
-        var w: UInt32 = 0, h: UInt32 = 0
-        return Bridge.image(tb_snapshot_render(handle, UInt32(page), pixelsPerPoint, &w, &h), width: w, height: h)
+        try? await renderChecked(page: page, pixelsPerPoint: pixelsPerPoint)
+    }
+
+    /// Like `render`, but a render error (e.g. a corrupt image) throws `ProjectError.exportFailed` with Typst's message.
+    @concurrent public func renderChecked(page: Int, pixelsPerPoint: Float) async throws -> CGImage? {
+        var w: UInt32 = 0, h: UInt32 = 0, ok = false
+        let b = tb_snapshot_render(handle, UInt32(page), pixelsPerPoint, &w, &h, &ok)
+        guard ok else {
+            defer { tb_bytes_free(b) }
+            throw ProjectError.exportFailed(b.ptr.map { String(decoding: UnsafeBufferPointer(start: $0, count: b.len), as: UTF8.self) } ?? "")
+        }
+        return Bridge.image(b, width: w, height: h)
     }
 
     /// Words of all page text. Walks the whole document (~9 ms for 150 pages), so never on the compile path.

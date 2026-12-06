@@ -123,7 +123,9 @@ fn compiles_and_exports_fork_document() {
     assert!(unsafe { tb_snapshot_outline_count(snap) } >= 2, "both headings in the outline");
 
     let (mut w, mut h) = (0, 0);
-    let png = take(unsafe { tb_snapshot_render(snap, 0, 2.0, &mut w, &mut h) });
+    let mut ok = false;
+    let png = take(unsafe { tb_snapshot_render(snap, 0, 2.0, &mut w, &mut h, &mut ok) });
+    assert!(ok);
     assert_eq!((w, h), (1191, 1684), "2 px per pt");
     assert_eq!(png.len(), (w * h * 4) as usize, "RGBA pixels");
     assert!(png.chunks(4).any(|p| p[0] < 128), "something dark is drawn");

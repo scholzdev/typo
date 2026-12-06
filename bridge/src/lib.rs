@@ -1021,10 +1021,18 @@ pub unsafe extern "C" fn tb_snapshot_render(
     ppp: f32,
     width: *mut u32,
     height: *mut u32,
+    ok: *mut bool,
 ) -> TbBytes {
     let s = unsafe { &*s };
+    unsafe { *ok = true };
     let Some(p) = s.doc.as_ref().and_then(|d| d.pages().get(page as usize)) else { return NULL_BYTES };
-    let pm = typst_render::render(p, &render_options(ppp));
+    let pm = match typst_render::render(p, &render_options(ppp)) {
+        Ok(pm) => pm,
+        Err(e) => {
+            unsafe { *ok = false };
+            return to_bytes(e.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("\n").into_bytes());
+        }
+    };
     unsafe {
         *width = pm.width();
         *height = pm.height();
@@ -1846,9 +1854,8 @@ pub unsafe extern "C" fn tb_world_equation_image(
     };
     cropped.fill = typst::foundations::Smart::Custom(Some(fill));
     let ppp = ppp.min(1600.0 / size.x.to_pt().max(1.0) as f32);
-    let pm = stacker::grow(32 << 20, || {
-        typst_render::render(&cropped, &render_options(ppp))
-    });
+    // A render error (e.g. a corrupt image) shows no equation preview: it has no error UI.
+    let Ok(pm) = stacker::grow(32 << 20, || typst_render::render(&cropped, &render_options(ppp))) else { return NULL_BYTES };
     let to16 = |b: usize| lines.byte_to_utf16(b).unwrap_or(0) as u32;
     unsafe {
         *width = pm.width();

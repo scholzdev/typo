@@ -72,8 +72,9 @@ TbDiagnostic tb_snapshot_diagnostic(const TbSnapshot *, uint32_t index);
 // Computed on each call (not during the compile); the snapshot is immutable, so any thread may call it.
 uint32_t tb_snapshot_word_count(const TbSnapshot *);
 uint32_t tb_text_word_count(TbStr text);                // the same segmentation over source text
+// On a render error *ok is false and the bytes are the readable message; NULL bytes with *ok true: no such page.
 TbBytes tb_snapshot_render(const TbSnapshot *, uint32_t page, float pixel_per_pt,
-                           uint32_t *width, uint32_t *height);
+                           uint32_t *width, uint32_t *height, bool *ok);
 TbBytes tb_snapshot_pdf(const TbSnapshot *);
 // standard: 0 plain, 1 PDF/A-2b, 2 PDF/A-3b, 3 PDF/UA-1. On failure *ok is false and the bytes are the readable error.
 TbBytes tb_snapshot_export_pdf(const TbSnapshot *, uint8_t standard, const uint32_t *ranges, size_t range_count, bool *ok);
