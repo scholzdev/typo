@@ -76,8 +76,7 @@ struct TextEditingSettings: View {
             Section("Editing") {
                 Toggle("Show the shortcut in hover cards", isOn: $hoverJumpHint)
                 Toggle("Show lint hints", isOn: $lintHints)
-                Toggle("Vim mode", isOn: $vimMode)
-                Text("Modal editing in the editor: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq. Also in View > Vim Mode.").font(.caption).foregroundStyle(.secondary)
+                Text("Vim mode is in View > Vim Mode: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq.").font(.caption).foregroundStyle(.secondary)
                 if vimMode {
                     Picker("Relative line numbers", selection: $relativeNumbers) {
                         Text("Off").tag(RelativeNumbers.off.rawValue)

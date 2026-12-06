@@ -9529,12 +9529,12 @@
         }
       }
     },
-    "Modal editing in the editor: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq. Also in View > Vim Mode." : {
+    "Vim mode is in View > Vim Mode: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modales Bearbeiten im Editor: Esc für den Normalmodus, i zum Einfügen, v für den Visuell-Modus, : für w, q und wq. Auch unter Darstellung > Vim-Modus."
+            "value" : "Den Vim-Modus gibt es unter Darstellung > Vim-Modus: Esc für den Normalmodus, i zum Einfügen, v für den Visuell-Modus, : für w, q und wq."
           }
         }
       }
@@ -17392,16 +17392,6 @@
       }
     },
     "Vim Mode" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vim-Modus"
-          }
-        }
-      }
-    },
-    "Vim mode" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
