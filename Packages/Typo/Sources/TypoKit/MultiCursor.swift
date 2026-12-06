@@ -56,6 +56,18 @@ public enum MultiCursor {
         return hi > lo ? NSRange(location: lo, length: hi - lo) : nil
     }
 
+    /// The Typst identifier touching `offset`, as in code: letters, digits, `_`, and `-` between two of those
+    /// (`archive-access`), never across a `.`. Nil when there is none or it starts with a digit (a number like `12pt`).
+    public static func identifierRange(in text: NSString, at offset: Int) -> NSRange? {
+        func word(_ i: Int) -> Bool { i >= 0 && i < text.length && isWord(text.character(at: i)) }
+        func hyphen(_ i: Int) -> Bool { i >= 0 && i < text.length && text.character(at: i) == 0x2D }
+        var lo = min(offset, text.length), hi = lo
+        while word(lo - 1) || (hyphen(lo - 1) && word(lo - 2) && word(lo)) { lo -= 1 }
+        while word(hi) || (hyphen(hi) && word(hi - 1) && word(hi + 1)) { hi += 1 }
+        guard hi > lo, !(Unicode.Scalar(text.character(at: lo)).map { CharacterSet.decimalDigits.contains($0) } ?? false) else { return nil }
+        return NSRange(location: lo, length: hi - lo)
+    }
+
     static func occurrences(of needle: String, in text: NSString) -> [NSRange] {
         guard !needle.isEmpty else { return [] }
         var out: [NSRange] = []

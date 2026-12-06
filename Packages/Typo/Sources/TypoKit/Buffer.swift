@@ -227,6 +227,13 @@ public typealias EditActions = NSTextStorage.EditActions
     /// What the caret at `position` edits (markup, code, math, or string/raw/comment text).
     public func mode(at position: Int) -> SyntaxMode { isTypst ? syntax.mode(at: position) : .text }
 
+    /// What a double-click at `position` selects in code: the whole identifier, hyphens included, but not past a `.`.
+    /// Nil elsewhere (prose, math, strings), where the text view's own word selection applies.
+    public func identifierRange(at position: Int) -> NSRange? {
+        guard mode(at: position) == .code else { return nil }
+        return MultiCursor.identifierRange(in: storage.string as NSString, at: position)
+    }
+
     /// The selection Tab (or Shift-Tab) should produce to move between call arguments; nil keeps the key's normal action.
     public func tabJump(from selection: NSRange, forward: Bool) -> NSRange? {
         isTypst ? TabJump.selection(in: storage.string, syntax: syntax, from: selection, forward: forward) : nil

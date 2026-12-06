@@ -107,6 +107,14 @@ import UIKit
         #expect(marked(text, at: "(x)") == ["\(ns.range(of: "= x").location + 2):x"])
     }
 
+    @Test func otherSitesAfterNonASCIIText() {
+        // "…" is 3 UTF-8 bytes but 1 UTF-16 unit, "ä" 2 bytes, "😀" 4 bytes but 2 units: marks must not drift.
+        let text = "#let fonts = (body: 1)\n/// 1st, …, 11th\n// Erklärung 😀\n#let f(x) = fonts\n#set text(font: fonts.body)\n"
+        let ns = text as NSString
+        let uses = [ns.range(of: "= fonts").location + 2, ns.range(of: ": fonts").location + 2]
+        #expect(marked(text, at: "fonts") == uses.map { "\($0):fonts" })
+    }
+
     @Test func otherSitesOfALabel() {
         let text = "= Intro <intro>\nSee @intro and @intro.\n"
         let ns = text as NSString
@@ -119,5 +127,34 @@ import UIKit
         let text = "#let width = 3\nThe width is fine, width.\n"
         #expect(marked(text, at: "The width", offset: 5).isEmpty)
         #expect(marked(text, at: "fine").isEmpty)
+    }
+}
+
+@Suite struct DoubleClickTests {
+    private func word(_ text: String, at needle: String, offset: Int = 1) -> String? {
+        let ns = text as NSString
+        return MultiCursor.identifierRange(in: ns, at: ns.range(of: needle).location + offset).map { ns.substring(with: $0) }
+    }
+
+    @Test func identifiersKeepHyphensAndStopAtDots() {
+        let text = "archive: archive-access.never, x: a-b - c, 12pt"
+        #expect(word(text, at: "never") == "never")
+        #expect(word(text, at: "access.") == "archive-access")
+        #expect(word(text, at: "archive-acc") == "archive-access")
+        #expect(word(text, at: "a-b", offset: 2) == "a-b")
+        #expect(word(text, at: "- c", offset: 2) == "c")          // a spaced minus is no part of a name
+        #expect(word(text, at: "12pt") == nil)
+    }
+
+    @Test @MainActor func onlyInCode() async throws {
+        let text = "A well-known #archive-access.never and $a-b$\n"
+        let (p, _) = try await TestEnv.project(files: ["main.typ": text])
+        let b = try await p.open(RelPath("main.typ")!)
+        let ns = text as NSString
+        func pick(_ needle: String) -> String? { b.identifierRange(at: ns.range(of: needle).location + 1).map { ns.substring(with: $0) } }
+        #expect(pick("never") == "never")
+        #expect(pick("archive") == "archive-access")
+        #expect(pick("well") == nil)       // prose keeps the text view's word selection
+        #expect(pick("a-b") == nil)        // in math, `-` is a minus
     }
 }

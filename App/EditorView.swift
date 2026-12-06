@@ -15,7 +15,15 @@ final class EditorTextView: NSTextView {
     var onMouseDown: (@MainActor () -> Void)?
     /// ⌘-click at a character index; true when it was handled (a label or reference), so the click is not a selection.
     var onCommandClick: (@MainActor (Int) -> Bool)?
+    /// The identifier a double-click at a character index selects; nil keeps NSTextView's word selection.
+    var identifierAt: (@MainActor (Int) -> NSRange?)?
     var onFocusChange: (@MainActor () -> Void)?
+
+    // NSTextView's words end at `-` but run across `.` between letters; Typst names are the other way round.
+    override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
+        if granularity == .selectByWord, proposed.length <= 1, let r = identifierAt?(proposed.location) { return r }
+        return super.selectionRange(forProposedRange: proposed, granularity: granularity)
+    }
     /// A selection change while the mouse is still down, which AppKit does not report to the delegate.
     var onSelectionTracking: (@MainActor () -> Void)?
     var tableAtCaret: (@MainActor () -> Bool)?
@@ -379,6 +387,7 @@ struct EditorView: NSViewRepresentable {
             Task { await References.jump(project, buffer: b, at: i) }
             return true
         }
+        tv.identifierAt = { [weak c] i in c?.buffer?.identifierRange(at: i) }
         tv.navigableRange = { [weak c] i in c?.buffer.flatMap { References.navigableRange($0, at: i) } }
         tv.restoreUnderlines = { [weak c, weak tv] r in if let tv { c?.restoreMarks(in: r, of: tv) } }
         tv.onJumpToDefinition = { [weak c, weak tv, project] in
