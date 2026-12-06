@@ -297,7 +297,25 @@ final class EditorTextView: NSTextView {
         if !multiInsert(string, replacementRange) { super.insertText(string, replacementRange: replacementRange) }
     }
     override func copy(_ sender: Any?) { if !multiCopy() { super.copy(sender) } }
-    override func cut(_ sender: Any?) { if !multiCut() { super.cut(sender) } }
+    override func cut(_ sender: Any?) { if !multiCut() && !deleteBlankLine() { super.cut(sender) } }
+
+    /// Cut with nothing selected on a blank line deletes the line; there is nothing to copy.
+    private func deleteBlankLine() -> Bool {
+        let caret = selectedRange()
+        let text = string as NSString
+        guard caret.length == 0 else { return false }
+        var line = text.lineRange(for: caret)
+        guard text.substring(with: line).allSatisfy(\.isWhitespace) else { return false }
+        if line.length == 0 {                      // the empty last line: take the line break before it
+            guard line.location > 0 else { return false }
+            line = NSRange(location: line.location - 1, length: 1)
+        }
+        guard shouldChangeText(in: line, replacementString: "") else { return true }
+        replaceCharacters(in: line, with: "")
+        didChangeText()
+        setSelectedRange(NSRange(location: line.location, length: 0))
+        return true
+    }
     override func selectAll(_ sender: Any?) { clearExtras(); super.selectAll(sender) }
     /// Vim mode (App/VimMode.swift): takes the key first while the setting is on.
     var vim: VimController?
