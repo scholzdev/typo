@@ -44,6 +44,8 @@ public enum PreviewFit: String, CaseIterable, Sendable {
     public private(set) var pages: [PageInfo] = []
     /// True while a failed compile left the last good render on screen.
     public private(set) var isStale = false
+    /// Typst's message when a page could not be rendered (the compile itself succeeded); cleared by the next snapshot.
+    public private(set) var renderError: String?
     /// Page width = `fitWidth * zoom`; a fit mode recomputes it whenever the viewport or the page size changes.
     public var zoom: CGFloat = 1
     public var fit: PreviewFit? = .width { didSet { refit() } }
@@ -124,6 +126,7 @@ public enum PreviewFit: String, CaseIterable, Sendable {
     func clear() {
         pages = []
         isStale = false
+        renderError = nil
         shown = [:]
         cache.retain(hashes: [], keeping: [])
     }
@@ -134,6 +137,7 @@ public enum PreviewFit: String, CaseIterable, Sendable {
         let oldSize = pages.first?.size
         pages = p
         isStale = false
+        renderError = nil
         if p[0].size != oldSize { refit() }
         shown = shown.filter { $0.key < p.count }
         // A changed page keeps its previous image until its replacement lands, so the preview never flashes white.
@@ -184,9 +188,11 @@ public enum PreviewFit: String, CaseIterable, Sendable {
             // so a late joiner either finds this work and counts in first, or starts a new one.
             if work.waiters > 0 {
                 renderCount += 1
-                if let img = await work.page.snapshot.render(page: work.page.id, pixelsPerPoint: work.key.pixelsPerPoint) {
-                    cache.insert(img, for: work.key)
-                }
+                do {
+                    if let img = try await work.page.snapshot.renderChecked(page: work.page.id, pixelsPerPoint: work.key.pixelsPerPoint) {
+                        cache.insert(img, for: work.key)
+                    }
+                } catch { renderError = error.localizedDescription }
             }
             if inFlight[work.key] === work { inFlight[work.key] = nil }
         }

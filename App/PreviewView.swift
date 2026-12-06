@@ -24,8 +24,11 @@ struct PreviewView: View {
         }
         .background(Color(nsColor: .underPageBackgroundColor))
         .overlay { if preview.pages.isEmpty { ContentUnavailableView("No Preview", systemImage: "doc") } }
-        .overlay(alignment: .bottom) { if preview.isStale { StaleBanner() } }
+        .overlay(alignment: .bottom) {
+            if let message = preview.renderError { RenderErrorBanner(message: message) } else if preview.isStale { StaleBanner() }
+        }
         .animation(.default, value: preview.isStale)
+        .animation(.default, value: preview.renderError)
     }
 
     private var pages: some View {
@@ -172,6 +175,23 @@ private struct StaleBanner: View {
             .glassEffect(.regular.tint(.orange.opacity(0.3)), in: .capsule)
             .padding(.bottom, 16)
             .help("The document has errors; the preview shows the last version that compiled.")
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+}
+
+/// Shown when the document compiled but a page could not be drawn, so the preview would otherwise stay blank.
+private struct RenderErrorBanner: View {
+    let message: String
+    var body: some View {
+        Label(message, systemImage: "exclamationmark.octagon.fill")
+            .font(.callout)
+            .lineLimit(3)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassEffect(.regular.tint(.red.opacity(0.3)), in: .rect(cornerRadius: 16))
+            .padding(.bottom, 16)
+            .padding(.horizontal, 16)
+            .help(message)
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
