@@ -617,6 +617,11 @@ struct EditorView: NSViewRepresentable {
         @objc private func storageProcessed(_ n: Notification) {
             guard let s = n.object as? NSTextStorage, s === textView?.textContentStorage?.textStorage else { return }
             decor?.needsDisplay = true
+            // Occurrence and bracket marks are ranges of the text they were found in. A change that leaves the caret where it
+            // was (a reload from disk, an edit below it) sends no selection change, so find them again in the new text.
+            if s.editedMask.contains(.editedCharacters) {
+                DispatchQueue.main.async { [weak self] in self?.refreshBracketMatch(); self?.refreshOccurrences() }
+            }
             // A programmatic edit moves the offsets a fold's motion relies on; layout waits until the edit is processed.
             if s.editedMask.contains(.editedCharacters), foldAnimator.state != nil { DispatchQueue.main.async { self.foldAnimator.finish() } }
         }
