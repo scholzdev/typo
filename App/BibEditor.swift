@@ -4,6 +4,7 @@ import TypstEngine
 
 /// The form for a `.bib` file: its entries on the left, the selected entry's fields on the right. Every change goes
 /// through `Buffer.apply`, so undo, autosave, the References popover and the preview see it like a typed edit.
+/// A hayagriva file looks the same but is read-only.
 struct BibEditorView: View {
     let project: Project
     let buffer: Buffer
@@ -14,17 +15,24 @@ struct BibEditorView: View {
     @State private var adding = false
     @State private var creating = false
     @State private var connectingZotero = false
+    @State private var connectingBookends = false
 
-    /// Zotero fills the file: every sync would overwrite an edit made here.
-    private var readOnly: Bool { buffer.isZoteroManaged }
+    /// Zotero or Bookends fills the file, so every sync would overwrite an edit made here, or it is hayagriva.
+    private var readOnly: Bool { buffer.isFormReadOnly }
+    private var isBibTeX: Bool { BibTeX.isFormEditable(buffer.path.raw) }
 
     var body: some View {
-        let _ = project.bibliographyRevision        // reparse after every edit to the file, ours or the text view's
-        let entries = BibTeX.entries(in: buffer.storage.string)
+        let (entries, parseError) = buffer.bibliographyEntries
         let shown = entries.indices.filter { matches(entries[$0]) }
         let duplicates = BibTeX.duplicates(entries)
         VStack(spacing: 0) {
             header
+            if !isBibTeX, !buffer.isSynced {
+                Label("Read-only. To change an entry, switch to the source.", systemImage: "lock")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.bottom, 8)
+            }
             Divider()
             HStack(spacing: 0) {
                 List(selection: $selection) {
@@ -46,7 +54,9 @@ struct BibEditorView: View {
                 }
                 .onDeleteCommand { if let selection { delete([selection]) } }
                 .overlay {
-                    if entries.isEmpty {
+                    if let parseError {
+                        ContentUnavailableView("Can't Read the Entries", systemImage: "exclamationmark.triangle", description: Text(parseError))
+                    } else if entries.isEmpty {
                         ContentUnavailableView {
                             Label("No Entries", systemImage: "books.vertical")
                         } description: {
@@ -67,7 +77,7 @@ struct BibEditorView: View {
                 Divider()
                 Group {
                     if let selection, entries.indices.contains(selection) {
-                        BibEntryForm(entry: entries[selection], usedKeys: Set(entries.map(\.key)),
+                        BibEntryForm(entry: entries[selection], usedKeys: Set(entries.map(\.key)), isBibTeX: isBibTeX,
                                      change: { change in update(selection, change) }, delete: { delete([selection]) })
                             .id(selection)
                             .disabled(readOnly)
@@ -82,9 +92,10 @@ struct BibEditorView: View {
         .background(.background)
         .sheet(isPresented: $adding) { AddReferenceSheet(project: project, tables: tables) }
         .sheet(isPresented: $creating) { NewBibEntrySheet(usedKeys: Set(entries.map(\.key)), add: add) }
-        .sheet(isPresented: $connectingZotero) { ZoteroConnectSheet(project: project, suggested: buffer.path) }
+        .sheet(isPresented: $connectingZotero) { ZoteroConnectSheet(project: project, suggested: isBibTeX ? buffer.path : nil) }
+        .sheet(isPresented: $connectingBookends) { BookendsConnectSheet(project: project, suggested: buffer.path) }
         .onAppear { if selection == nil, !entries.isEmpty { selection = 0 } }
-        .onChange(of: buffer.path) { selection = BibTeX.entries(in: buffer.storage.string).isEmpty ? nil : 0 }
+        .onChange(of: buffer.path) { selection = buffer.bibliographyEntries.entries.isEmpty ? nil : 0 }
     }
 
     private var header: some View {
@@ -106,12 +117,16 @@ struct BibEditorView: View {
                 Button("Connect Zotero…", systemImage: "books.vertical") { connectingZotero = true }
                     .help("Fill a .bib file from your Zotero library")
             }
+            if project.bookendsLink == nil {
+                Button("Connect Bookends…", systemImage: "books.vertical.circle") { connectingBookends = true }
+                    .help("Fill a bibliography file from your Bookends library")
+            }
             Picker("View", selection: $showsSource) {
                 Label("Form", systemImage: "list.bullet.rectangle").tag(false)
                 Label("Source", systemImage: "chevron.left.forwardslash.chevron.right").tag(true)
             }
             .pickerStyle(.segmented).fixedSize()
-            .help("Show the entries as a form or as BibTeX source")
+            .help(isBibTeX ? "Show the entries as a form or as BibTeX source" : "Show the entries as a form or as YAML source")
             .accessibilityLabel("View")
         }
         .labelStyle(.iconOnly)
@@ -163,7 +178,7 @@ struct BibEditorView: View {
 /// An entry type's SF Symbol, in the list and in the detail header.
 func bibKindSymbol(_ kind: String) -> String {
     switch kind.lowercased() {
-    case "book", "inbook", "incollection", "booklet", "anthology", "chapter": "book.closed"
+    case "book", "inbook", "incollection", "booklet", "anthology", "anthos", "chapter": "book.closed"
     case "article", "periodical", "newspaper": "doc.text"
     case "inproceedings", "proceedings", "conference": "person.3"
     case "thesis", "phdthesis", "mastersthesis": "graduationcap"
@@ -210,6 +225,8 @@ private struct BibListRow: View {
 struct BibEntryForm: View {
     let entry: BibTeXEntry
     let usedKeys: Set<String>
+    /// False for hayagriva: its own field names, and no hints about fields BibTeX would require.
+    var isBibTeX = true
     let change: ((inout BibTeXEntry) -> Void) -> Void
     let delete: () -> Void
     @State private var customField = ""
@@ -227,12 +244,14 @@ struct BibEntryForm: View {
                     FieldEditor(label: "Key", value: entry.key, monospaced: true, isValid: isValidKey) { k in change { $0.key = k } }
                 }
                 Section("Fields") {
-                    let missing = BibTeX.missingRequired(type: entry.type, present: Set(required.filter { !$0.value.isEmpty }.map(\.name) + optional.filter { !$0.value.isEmpty }.map { $0.name.lowercased() }))
+                    let missing = !isBibTeX ? [] : BibTeX.missingRequired(type: entry.type, present: Set(required.filter { !$0.value.isEmpty }.map(\.name) + optional.filter { !$0.value.isEmpty }.map { $0.name.lowercased() }))
                     ForEach(required, id: \.name) { row in fieldRow(row, hint: missing.contains(row.name) ? String(localized: "Required") : nil) }
                 }
-                Section("More Fields") {
-                    ForEach(optional, id: \.index) { fieldRow($0, hint: nil) }
-                    addFieldMenu
+                if isBibTeX || !optional.isEmpty {
+                    Section("More Fields") {
+                        ForEach(optional, id: \.index) { fieldRow($0, hint: nil) }
+                        if isBibTeX { addFieldMenu }
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -247,7 +266,7 @@ struct BibEntryForm: View {
 
     private var detailHeader: some View {
         let s = entry.summary
-        let sub = [s.authors, s.year.map(String.init) ?? "", entry.value("publisher") ?? entry.value("journal") ?? ""]
+        let sub = [s.authors, s.year.map(String.init) ?? "", entry.value("publisher") ?? entry.value("journal") ?? entry.value("parent title") ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
         return HStack(alignment: .top, spacing: 14) {
             Image(systemName: bibKindSymbol(entry.type)).font(.system(size: 34)).foregroundStyle(.secondary)
@@ -287,7 +306,10 @@ struct BibEntryForm: View {
     private struct Row { let name: String; let index: Int?; let value: String; let isRaw: Bool }
 
     private var required: [Row] {
-        BibTeX.typicalFields(for: entry.type).map { name in
+        guard isBibTeX else {
+            return entry.fields.enumerated().filter { !$1.name.hasPrefix("parent ") }.map { Row(name: $1.name, index: $0, value: $1.value, isRaw: false) }
+        }
+        return BibTeX.typicalFields(for: entry.type).map { name in
             let i = entry.fields.firstIndex { $0.name.lowercased() == name }
             return Row(name: name, index: i, value: i.map { entry.fields[$0].value } ?? "", isRaw: i.map { entry.fields[$0].isRaw } ?? false)
         }
@@ -330,7 +352,8 @@ struct BibEntryForm: View {
     }
 
     private var types: [String] {
-        BibTeX.types.contains(entry.type.lowercased()) ? BibTeX.types : BibTeX.types + [entry.type.lowercased()]
+        guard isBibTeX else { return [entry.type] }
+        return BibTeX.types.contains(entry.type.lowercased()) ? BibTeX.types : BibTeX.types + [entry.type.lowercased()]
     }
 
     private var missingFields: [String] {

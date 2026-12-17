@@ -2960,6 +2960,31 @@ pub unsafe extern "C" fn tb_bib_free(b: *mut TbBib) {
     }
 }
 
+#[derive(Serialize)]
+struct HayagrivaEntry<'a> {
+    key: &'a str,
+    fields: &'a hayagriva::Entry,
+}
+
+#[derive(Serialize)]
+struct HayagrivaFile<'a> {
+    entries: Vec<HayagrivaEntry<'a>>,
+    error: Option<String>,
+}
+
+/// Every field of a hayagriva YAML text's entries, in file order, as JSON `HayagrivaFile`; a parse failure yields no
+/// entries and an error. Thread-safe, no world.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn tb_hayagriva_fields(text: TbStr) -> TbBytes {
+    let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };
+    let (lib, error) = match hayagriva::io::from_yaml_str(text) {
+        Ok(lib) => (lib, None),
+        Err(e) => (hayagriva::Library::new(), Some(e.to_string())),
+    };
+    let entries = lib.iter().map(|e| HayagrivaEntry { key: e.key(), fields: e }).collect();
+    to_bytes(serde_json::to_vec(&HayagrivaFile { entries, error }).unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

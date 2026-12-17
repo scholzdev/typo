@@ -149,6 +149,11 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     public internal(set) var zoteroSyncing = false
     /// No sync before this: Zotero asked to back off (Retry-After, Backoff).
     @ObservationIgnored var zoteroNotBefore: Date?
+    /// The Bookends library synced into a `.bib` or hayagriva file, saved per project (BookendsSync.swift).
+    public internal(set) var bookendsLink: BookendsLink? { didSet { if bookendsLink != oldValue { BookendsLinkStore(id).save(bookendsLink) } } }
+    /// Why the last Bookends sync failed, nil after a successful one.
+    public internal(set) var bookendsError: String?
+    public internal(set) var bookendsSyncing = false
     private var result: CompileResult?                       // latest delivered, never older than the previous one
     /// Counts the compiles shown; a view of what the source says (not only what the pages look like) refreshes on it.
     public private(set) var compileRevision = 0
@@ -219,6 +224,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         tabs = restoredTabs()
         bookmarks = BookmarkStore(id).load().filter { exists($0.path) }
         zoteroLink = ZoteroLinkStore(id).load()
+        bookendsLink = BookendsLinkStore(id).load()
         if FileManager.default.fileExists(atPath: root.appending(path: main.raw).path) {
             try await open(main)
             selectedFile = main

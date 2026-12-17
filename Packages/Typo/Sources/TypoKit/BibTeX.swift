@@ -34,7 +34,7 @@ public struct BibTeXEntry: Equatable, Sendable {
 }
 
 public enum BibTeX {
-    /// The form edits `.bib` files; hayagriva YAML stays text.
+    /// The form edits `.bib` files; hayagriva YAML it only shows (Hayagriva.swift).
     public static func isFormEditable(_ path: String) -> Bool { (path as NSString).pathExtension.lowercased() == "bib" }
 
     public static let types = ["article", "book", "booklet", "inbook", "incollection", "inproceedings", "manual", "mastersthesis",

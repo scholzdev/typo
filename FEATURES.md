@@ -103,6 +103,8 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
 - Insert citation (⇧⌘C).
 - Add Reference: looks up a DOI, arXiv ID or ISBN and appends the entry to a .bib file of the project.
 - Zotero sync (File › Connect Zotero…): fills a .bib file of the project from the local Zotero app or a Zotero account and keeps it in sync.
+- Bookends sync (File › Connect Bookends…): fills a .bib or Hayagriva .yml file of the project from a library or group open in Bookends and keeps it in sync.
+- Hayagriva files (.yml, .yaml) open in the same form as .bib files, read-only; other YAML files open as text.
 
 ## Packages
 

@@ -68,6 +68,8 @@ struct ProjectView: View {
         .onChange(of: project.fileRevision) { sidebar.searchOutcome = nil }      // hits may name files that moved; the search tab reruns
         .task(id: project.zoteroLink?.target) { await project.runZoteroSync() }
         .sheet(isPresented: $layout.connectingZotero) { ZoteroConnectSheet(project: project, suggested: project.selectedFile.flatMap { $0.raw.lowercased().hasSuffix(".bib") ? $0 : nil }) }
+        .task(id: project.bookendsLink?.target) { await project.runBookendsSync() }
+        .sheet(isPresented: $layout.connectingBookends) { BookendsConnectSheet(project: project, suggested: project.selectedFile.flatMap { BookendsFormat(path: $0.raw) != nil ? $0 : nil }) }
         .onAppear {
             files.startWatching()
             actions.explainSelection = { [assistant, actions] in assistant.explainSelection(editor: actions) }
@@ -211,6 +213,8 @@ struct EditorPane: View {
     /// The last shown buffer: kept on screen while the next file is still opening, so the editor is not torn down
     /// and rebuilt for the moment `selectedBuffer` is nil.
     @State private var held: Buffer?
+    /// Counts the YAML files that turned out to be a bibliography, or no longer one, when they were shown again.
+    @State private var formChecks = 0
 
     /// The selected buffer, or while it opens the previous one.
     private var shownBuffer: Buffer? {
@@ -232,12 +236,17 @@ struct EditorPane: View {
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { layout.bottom.available = $0 }
         .onChange(of: project.selectedFile) { old, new in layout.firstFileChanged(from: old, to: new); sidebar.quickLook = nil }
-        .onChange(of: project.selectedBuffer, initial: true) { _, b in if let b { held = b } }
+        .onChange(of: project.selectedBuffer, initial: true) { _, b in
+            guard let b else { return }
+            held = b
+            if b.updateHayagriva() { formChecks += 1 }
+        }
     }
 
-    /// A `.bib` file shows the entry form unless the window switched to its source.
+    /// A bibliography file shows the entry form unless the window switched to its source.
     private var showsBibForm: Bool {
-        sidebar.quickLook == nil && !layout.bibSource && shownBuffer.map { BibTeX.isFormEditable($0.path.raw) } == true
+        let _ = formChecks
+        return sidebar.quickLook == nil && !layout.bibSource && shownBuffer?.hasBibliographyForm == true
     }
 
     /// The tab bar sits above the pane's banners and content.
@@ -253,16 +262,17 @@ struct EditorPane: View {
                 MissingFileBanner(project: project, buffer: buffer)
                 ChangedOnDiskBanner(project: project, buffer: buffer)
                 ZoteroBanner(project: project, buffer: buffer)
+                BookendsBanner(project: project, buffer: buffer)
                 if showsBibForm {
                     BibEditorView(project: project, buffer: buffer, tables: tables, showsSource: Binding(get: { layout.bibSource }, set: { layout.bibSource = $0 }))
                 } else {
                     EditorView(project: project, buffer: buffer, tables: tables, actions: actions, marks: project.lintHints(in: buffer.path) + (inlineIssues ? project.diagnostics(in: buffer.path) : []), revealToken: project.selectionRequests,
-                               layout: layout, focusMode: layout.focus, readOnly: buffer.isZoteroManaged)
+                               layout: layout, focusMode: layout.focus, readOnly: buffer.isSynced)
                         .overlay(alignment: .topTrailing) {
-                            if BibTeX.isFormEditable(buffer.path.raw) {
+                            if buffer.hasBibliographyForm {
                                 Button("Show Form", systemImage: "list.bullet.rectangle") { layout.bibSource = false }
                                     .buttonStyle(.glass).padding(12)
-                                    .help("Edit the entries in a form")
+                                    .help(buffer.isFormReadOnly ? "Show the entries as a form" : "Edit the entries in a form")
                             }
                         }
                 }

@@ -2,7 +2,7 @@ import Foundation
 
 /// What the Files tab shows for a path: icon, and whether a click opens the editor or Quick Look.
 public enum FileKind: Sendable, Equatable {
-    case folder, typst, pdf, image, bib, package, data, font, other
+    case folder, typst, pdf, image, bib, yaml, package, data, font, other
 
     public init(path: String, isDirectory: Bool = false) {
         let name = (path as NSString).lastPathComponent.lowercased()
@@ -14,18 +14,19 @@ public enum FileKind: Sendable, Equatable {
             case "pdf": self = .pdf
             case "png", "jpg", "jpeg", "gif", "svg", "webp", "heic", "tiff", "tif", "bmp": self = .image
             case "bib": self = .bib
-            case "csv", "json", "yaml", "yml", "toml", "xml": self = .data
+            case "yaml", "yml": self = .yaml
+            case "csv", "json", "toml", "xml": self = .data
             case "ttf", "otf", "ttc", "woff", "woff2": self = .font
             default: self = .other
             }
         }
     }
 
-    /// SF Symbol; nil for `.typst`, which has its own drawn glyph.
+    /// SF Symbol; nil for `.typst` and `.yaml`, which have their own drawn glyphs.
     public var symbol: String? {
         switch self {
         case .folder: "folder.fill"
-        case .typst: nil
+        case .typst, .yaml: nil
         case .pdf: "doc.richtext.fill"
         case .image: "photo"
         case .bib: "book.closed.fill"

@@ -55,6 +55,8 @@ targets:
         SUFeedURL: https://scholzdev.github.io/typo/appcast.xml
         SUPublicEDKey: 3Mg1P8okDsET8qxCLjM1cPRt5PMBLRVrzDwQXn/hhFg=
         SUEnableAutomaticChecks: true
+        # Bookends sync (TypoKit/Bookends.swift): macOS shows this when it asks to let Typo control Bookends.
+        NSAppleEventsUsageDescription: Typo reads your references from Bookends to fill the bibliography file of a project.
         CFBundleDocumentTypes:
           - CFBundleTypeName: Typst Source
             CFBundleTypeRole: Editor

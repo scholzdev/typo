@@ -282,10 +282,11 @@ import TypoTestSupport
         #expect(k("a/logo.png") == .image && k("a.svg") == .image)
         #expect(k("refs.bib") == .bib)
         #expect(k("typst.toml") == .package && k("sub/typst.toml") == .package)
-        #expect(k("other.toml") == .data && k("d.csv") == .data && k("d.yml") == .data && k("d.json") == .data && k("d.xml") == .data)
+        #expect(k("other.toml") == .data && k("d.csv") == .data && k("d.json") == .data && k("d.xml") == .data)
+        #expect(k("refs.yml") == .yaml && k("a/Refs.YAML") == .yaml)
         #expect(k("f.otf") == .font && k("f.ttf") == .font)
         #expect(k("README") == .other && k("a.zip") == .other)
-        #expect(FileKind.typst.symbol == nil)
+        #expect(FileKind.typst.symbol == nil && FileKind.yaml.symbol == nil)
         #expect(FileKind.bib.symbol == "book.closed.fill" && FileKind.package.symbol == "shippingbox.fill" && FileKind.font.symbol == "textformat")
         #expect(FileKind.pdf.isPreviewOnly && FileKind.image.isPreviewOnly && !FileKind.bib.isPreviewOnly)
         for t in ["a.typ", "a.bib", "a.toml", "a.csv", "a.json", "a.yaml", "a.yml", "a.txt", "a.md", "a.xml"] { #expect(FileKind.isText(t)) }

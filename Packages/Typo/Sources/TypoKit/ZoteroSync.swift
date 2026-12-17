@@ -52,15 +52,16 @@ struct ZoteroLinkStore {
 }
 
 extension Buffer {
-    /// The file Zotero fills: the editors show it read-only, since every sync overwrites it.
+    /// The file Zotero fills (see `isSynced`).
     public var isZoteroManaged: Bool { project.zoteroLink?.target == path }
 }
 
 extension Project {
     /// Links the project to `link` (replacing any link); the caller syncs next. Unsaved text of the target is saved
-    /// first, so the sync can take over the file.
+    /// first, so the sync can take over the file. A Bookends link to the same file ends: only one of them can fill it.
     public func connectZotero(_ link: ZoteroLink) async {
         try? await saveAll()
+        if bookendsLink?.target == link.target { disconnectBookends() }
         zoteroNotBefore = nil
         zoteroError = nil
         zoteroLink = link
@@ -90,7 +91,8 @@ extension Project {
             guard var next = zoteroLink, next.target == link.target else { return }     // disconnected or relinked meanwhile
             if let export {
                 let text = ZoteroLink.fileText(export.text)
-                try await writeZotero(text, to: link.target)
+                try await writeSynced(text, to: link.target, actionName: String(localized: "Sync from Zotero", bundle: .module),
+                                      unsaved: ZoteroError.unsavedChanges(link.target.name))
                 next.version = export.version
                 next.digest = ZoteroLink.digest(text)
                 next.entryCount = BibTeX.entries(in: export.text).count
@@ -106,7 +108,7 @@ extension Project {
 
     /// An existing file changes through its buffer (one undo step, then saved), so an open editor follows; a new one is
     /// written and the tree rescanned. Unchanged text writes nothing.
-    private func writeZotero(_ text: String, to path: RelPath) async throws {
+    func writeSynced(_ text: String, to path: RelPath, actionName: String, unsaved: any Error) async throws {
         guard exists(path) else {
             let url = url(for: path)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -116,9 +118,9 @@ extension Project {
             return
         }
         let b = try await open(path)
-        guard !b.isDirty, !changedOnDisk.contains(path) else { throw ZoteroError.unsavedChanges(path.name) }
+        guard !b.isDirty, !changedOnDisk.contains(path) else { throw unsaved }
         guard b.storage.string != text else { return }
-        b.apply([Self.middleEdit(b.storage.string, text)], actionName: String(localized: "Sync from Zotero", bundle: .module))
+        b.apply([Self.middleEdit(b.storage.string, text)], actionName: actionName)
         try await save(under: path)
     }
 }
