@@ -15,16 +15,25 @@ public enum BookendsFormat: String, CaseIterable, Sendable {
     public var fileExtension: String { self == .bibtex ? "bib" : "yml" }
 }
 
+/// The key a reference got at a sync, and its key in Bookends then (cleaned; empty when the key was generated).
+public struct BookendsKey: Codable, Equatable, Sendable {
+    var own: String
+    var key: String
+}
+
+/// By the reference's Bookends ID.
+public typealias BookendsKeys = [String: BookendsKey]
+
 /// Bookends references as BibTeX or as hayagriva YAML, Typst's own format. Typst rejects a whole bibliography for one
 /// repeated key or malformed entry, so everything is cleaned and escaped here.
 public enum BookendsExport {
     static let header = "Synced from Bookends by Typo \u{2014} edit in Bookends; changes here are overwritten."
 
-    /// The target file's text and how many entries it has.
-    public static func file(_ items: [BookendsItem], format: BookendsFormat) -> (text: String, count: Int) {
-        let refs = references(items)
+    /// The target file's text, how many entries it has and `known` brought up to date for the next sync.
+    public static func file(_ items: [BookendsItem], format: BookendsFormat, known: BookendsKeys = [:]) -> (text: String, count: Int, keys: BookendsKeys) {
+        let (refs, keys) = references(items, known: known)
         let body = refs.map { format == .bibtex ? BibTeX.format(bibtex($0)) : yaml($0) }.joined(separator: "\n\n")
-        return ((format == .bibtex ? "% " : "# ") + header + "\n" + (body.isEmpty ? "" : "\n" + body + "\n"), refs.count)
+        return ((format == .bibtex ? "% " : "# ") + header + "\n" + (body.isEmpty ? "" : "\n" + body + "\n"), refs.count, keys)
     }
 
     // MARK: Reading the fields
@@ -41,25 +50,36 @@ public enum BookendsExport {
         var doi = "", url = "", isbn = "", issn = ""
     }
 
-    /// Every item with something to cite, each under its own key. A key from Bookends always wins over a generated one.
-    static func references(_ items: [BookendsItem]) -> [Reference] {
+    /// Every item with something to cite, each under its own key. The key of the last sync stays until the item's key in
+    /// Bookends changes, so a citation never moves to another reference. Among new items a key from Bookends wins over a
+    /// generated one, and only it may reuse the key of a reference that is gone.
+    static func references(_ items: [BookendsItem], known: BookendsKeys = [:]) -> (refs: [Reference], keys: BookendsKeys) {
         let kept = items.map { (item: $0, key: citeKey($0.citekey)) }
             .filter { !$0.key.isEmpty || !$0.item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        var used = Set(kept.map(\.key)), taken: Set<String> = []
-        return kept.map { item, key in
+        func held(_ item: BookendsItem, _ key: String) -> String? { known[item.id].flatMap { key.isEmpty || key == $0.own ? $0.key : nil } }
+        var taken = Set(kept.compactMap { held($0.item, $0.key) })
+        var used = taken.union(kept.map(\.key)).union(known.values.map(\.key))
+        var current: BookendsKeys = [:]
+        let refs = kept.map { item, key in
             var r = reference(item)
-            let base = key.isEmpty ? generatedKey(r, id: item.id) : key
-            r.key = !key.isEmpty && !taken.contains(key) ? key : free(base, used: used)
+            if let h = held(item, key) {
+                r.key = h
+            } else {
+                r.key = !key.isEmpty && !taken.contains(key) ? key : free(key.isEmpty ? generatedKey(r, id: item.id) : key, used: used)
+            }
             used.insert(r.key); taken.insert(r.key)
+            current[item.id] = BookendsKey(own: key, key: r.key)
             return r
         }
+        // References that are gone keep their keys too, unless one was reused.
+        return (refs, known.filter { !taken.contains($0.value.key) }.merging(current) { $1 })
     }
 
     /// `base`, or `basea`, `baseb`… as reference managers do for a repeated author and year.
     private static func free(_ base: String, used: Set<String>) -> String {
         if !used.contains(base) { return base }
         let letters = "abcdefghijklmnopqrstuvwxyz".map { base + String($0) }
-        return letters.first { !used.contains($0) } ?? BibTeX.uniqueKey(base + "-", used: used)
+        return letters.first { !used.contains($0) } ?? (2...).lazy.map { "\(base)-\($0)" }.first { !used.contains($0) }!
     }
 
     /// Only what `@key` can spell in Typst; other characters are dropped.

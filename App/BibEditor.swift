@@ -95,8 +95,13 @@ struct BibEditorView: View {
         .sheet(isPresented: $connectingZotero) { ZoteroConnectSheet(project: project, suggested: isBibTeX ? buffer.path : nil) }
         .sheet(isPresented: $connectingBookends) { BookendsConnectSheet(project: project, suggested: buffer.path) }
         .onAppear { if selection == nil, !entries.isEmpty { selection = 0 } }
+        .task(id: FormContent(path: buffer.path, revision: project.bibliographyRevision)) { await buffer.updateBibliographyEntries() }
+        .onChange(of: entries.isEmpty) { if selection == nil, !entries.isEmpty { selection = 0 } }       // a YAML file's arrive after a parse
         .onChange(of: buffer.path) { selection = buffer.bibliographyEntries.entries.isEmpty ? nil : 0 }
     }
+
+    /// What a YAML file's entries have to be parsed again for.
+    private struct FormContent: Equatable { let path: RelPath; let revision: Int }
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -245,7 +250,7 @@ struct BibEntryForm: View {
                 }
                 Section("Fields") {
                     let missing = !isBibTeX ? [] : BibTeX.missingRequired(type: entry.type, present: Set(required.filter { !$0.value.isEmpty }.map(\.name) + optional.filter { !$0.value.isEmpty }.map { $0.name.lowercased() }))
-                    ForEach(required, id: \.name) { row in fieldRow(row, hint: missing.contains(row.name) ? String(localized: "Required") : nil) }
+                    ForEach(required, id: isBibTeX ? \.name : \.position) { row in fieldRow(row, hint: missing.contains(row.name) ? String(localized: "Required") : nil) }
                 }
                 if isBibTeX || !optional.isEmpty {
                     Section("More Fields") {
@@ -303,7 +308,11 @@ struct BibEntryForm: View {
     }
 
     /// One form row: a field of the entry (`index`), or a typical field it doesn't have yet (`index == nil`).
-    private struct Row { let name: String; let index: Int?; let value: String; let isRaw: Bool }
+    private struct Row {
+        let name: String; let index: Int?; let value: String; let isRaw: Bool
+        /// Identifies a hayagriva field, whose name can repeat. A typical BibTeX field has none until it is filled in.
+        var position: String { index.map(String.init) ?? "" }
+    }
 
     private var required: [Row] {
         guard isBibTeX else {

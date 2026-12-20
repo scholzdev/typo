@@ -103,8 +103,34 @@ private func parse(_ items: [BookendsItem], _ format: BookendsFormat) -> BibFile
                      BookendsItem(id: "3", citekey: "dup", title: "First"), BookendsItem(id: "4", citekey: "dup", title: "Second"),
                      BookendsItem(id: "5", citekey: "k. m\u{FC}ller+/-2013", title: "Odd"),
                      BookendsItem(id: "6", title: "!!!"), BookendsItem(id: "7")]
-        #expect(BookendsExport.references(items).map(\.key) == ["smith2020a", "smith2020", "dup", "dupa", "k.m\u{FC}ller-2013", "bookends6"])
+        #expect(BookendsExport.references(items).refs.map(\.key) == ["smith2020a", "smith2020", "dup", "dupa", "k.m\u{FC}ller-2013", "bookends6"])
         #expect(parse(items, format).error == nil)
+    }
+
+    @Test func keysStayWithTheirReferences() {
+        func item(_ id: String, _ key: String = "smith2020") -> BookendsItem { BookendsItem(id: id, citekey: key, title: "T", authors: "Smith, Ann", date: "2020") }
+        var known: BookendsKeys = [:]
+        func sync(_ items: BookendsItem...) -> [String] {
+            let r = BookendsExport.references(items, known: known)
+            known = r.keys
+            return r.refs.map(\.key)
+        }
+        #expect(sync(item("1"), item("2"), item("3", "")) == ["smith2020", "smith2020a", "smith2020b"])
+        #expect(sync(item("3", ""), item("2"), item("1")) == ["smith2020b", "smith2020a", "smith2020"])
+        #expect(sync(item("2"), item("3", "")) == ["smith2020a", "smith2020b"])
+        // Generated keys avoid the key of the reference that is gone; it gets it back.
+        #expect(sync(item("2"), item("4", "")) == ["smith2020a", "smith2020c"])
+        #expect(sync(item("1"), item("2"), item("3", "")) == ["smith2020", "smith2020a", "smith2020b"])
+        // A key given in Bookends may reuse one that is free, and then keeps it.
+        #expect(sync(item("2"), item("5")) == ["smith2020a", "smith2020"])
+        #expect(sync(item("1"), item("2"), item("5")) == ["smith2020d", "smith2020a", "smith2020"])
+        // Another key in Bookends is what the user wants to cite from now on.
+        #expect(sync(item("1"), item("2", "other"), item("5")) == ["smith2020d", "other", "smith2020"])
+    }
+
+    @Test func manyDuplicatesGetNumbers() {
+        let keys = BookendsExport.references((1...29).map { BookendsItem(id: "\($0)", citekey: "dup", title: "T") }).refs.map(\.key)
+        #expect(keys.suffix(3) == ["dupz", "dup-2", "dup-3"] && Set(keys).count == 29)
     }
 
     @Test func cleansDatesVolumesAndLinks() {
@@ -142,6 +168,40 @@ private func parse(_ items: [BookendsItem], _ format: BookendsFormat) -> BibFile
         await p.syncBookends(transport: stub.transport)
         #expect(try text(root, file).contains("smith2021"))
         #expect(BookendsLinkStore(p.id).load()?.target == rel(file))
+    }
+
+    @Test func keysSurviveDeletionAndReconnecting() async throws {
+        let (p, root) = try await TestEnv.project(files: ["main.typ": "= Hi\n"])
+        defer { p.disconnectBookends() }
+        var second = article
+        second.id = "3"; second.title = "Second"
+        let stub = BookendsStub([article, second])
+        await p.connectBookends(BookendsLink(library: "L.bdb", group: nil, target: rel("refs.bib")))
+        await p.syncBookends(transport: stub.transport)
+        stub.edit { $0.removeFirst() }
+        await p.syncBookends(transport: stub.transport)
+        #expect(BibTeX.entries(in: try text(root, "refs.bib")).map(\.key) == ["smith2020a"])
+        p.disconnectBookends()
+        await p.connectBookends(BookendsLink(library: "L.bdb", group: nil, target: rel("refs.yml")))
+        await p.syncBookends(transport: stub.transport)
+        #expect(Hayagriva.entries(in: try text(root, "refs.yml")).entries.map(\.key) == ["smith2020a"])
+    }
+
+    @Test func aSyncWaitsForTheRunningOne() async throws {
+        let (p, root) = try await TestEnv.project(files: ["main.typ": "= Hi\n"])
+        defer { p.disconnectBookends() }
+        let stub = BookendsStub([article]), (gate, open) = AsyncStream<Void>.makeStream()
+        await p.connectBookends(BookendsLink(library: "L.bdb", group: nil, target: rel("old.bib")))
+        let running = Task { await p.syncBookends { for await _ in gate {}; return try await stub.transport($0) } }
+        while !p.bookendsSyncing { await Task.yield() }
+        await p.connectBookends(BookendsLink(library: "L.bdb", group: nil, target: rel("new.bib")))
+        let waiting = (0..<2).map { _ in Task { await p.syncBookends(transport: stub.transport) } }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(stub.requests.isEmpty && p.bookendsSyncing)
+        open.finish()
+        for t in [running] + waiting { await t.value }
+        #expect(try text(root, "new.bib").contains("smith2020") && p.bookendsLink?.lastSynced != nil)
+        #expect(!p.exists(rel("old.bib")) && !p.bookendsSyncing)
     }
 
     @Test(arguments: BookendsFormat.allCases) func typstCitesFromTheFile(_ format: BookendsFormat) async throws {

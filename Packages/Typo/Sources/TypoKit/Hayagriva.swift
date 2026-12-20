@@ -1,6 +1,12 @@
 import Foundation
 import TypstEngine
 
+/// A hayagriva file's entries, or why they can't be read.
+struct HayagrivaFile: Sendable {
+    let entries: [BibTeXEntry]
+    let error: String?
+}
+
 /// Hayagriva YAML for the bibliography form, which shows it like a `.bib` file but never writes it: rewriting an entry
 /// would lose the comments and layout of a hand-written file.
 public enum Hayagriva {
@@ -15,6 +21,11 @@ public enum Hayagriva {
             return BibTeXEntry(type: fields["type"] as? String ?? "misc", key: e["key"] as? String ?? "", fields: flatten(fields))
         }
         return (entries, file["error"] as? String)
+    }
+
+    @concurrent static func parse(_ text: String) async -> HayagrivaFile {
+        let r = entries(in: text)
+        return HayagrivaFile(entries: r.entries, error: r.error)
     }
 
     /// The order hayagriva's documentation lists them in, the work's own fields before its parent's.
@@ -70,26 +81,62 @@ public enum Hayagriva {
 
 extension Buffer {
     /// Shown in the bibliography form unless the window switched to the source: `.bib`, and YAML that is a bibliography.
-    public var hasBibliographyForm: Bool { BibTeX.isFormEditable(path.raw) || isHayagriva || (isSynced && Hayagriva.isYAML(path.raw)) }
+    public var hasBibliographyForm: Bool {
+        let _ = project.hayagrivaRevision
+        return BibTeX.isFormEditable(path.raw) || (Hayagriva.isYAML(path.raw) && (isHayagriva || isSynced))
+    }
 
     /// The form can show this file but not edit it.
     public var isFormReadOnly: Bool { isSynced || Hayagriva.isYAML(path.raw) }
 
-    /// Looks again whether a YAML file is a bibliography. Called when the file is shown, not while it is edited: the
-    /// form would replace the editor under someone typing a first entry. Returns whether the answer changed.
-    @discardableResult public func updateHayagriva() -> Bool {
-        let now = Hayagriva.isYAML(path.raw) && storage.string.contains("type") && !Hayagriva.entries(in: storage.string).entries.isEmpty
-        defer { isHayagriva = now }
-        return now != isHayagriva
+    /// A buffer just created from the text `file` was parsed from.
+    func seedHayagriva(_ file: HayagrivaFile) {
+        hayagriva = (lastSeq, file)
+        isHayagriva = !file.entries.isEmpty
     }
 
-    /// The file's entries for the form, with the parse error of a YAML file.
+    /// Looks again whether a YAML file is a bibliography. Called when the file is shown, not while it is edited: the
+    /// form would replace the editor under someone typing a first entry.
+    public func updateHayagriva() async {
+        guard Hayagriva.isYAML(path.raw) else { return }
+        let seq = lastSeq, project = project
+        let now = await !parsedHayagriva().entries.isEmpty
+        guard seq == lastSeq, now != isHayagriva else { return }
+        isHayagriva = now
+        project.hayagrivaRevision += 1
+    }
+
+    /// The file's entries for the form, with the parse error of a YAML file. Those of a YAML file are as of its last
+    /// parse; after an edit, `updateBibliographyEntries` brings them up to date.
     public var bibliographyEntries: (entries: [BibTeXEntry], error: String?) {
-        let revision = project.bibliographyRevision       // reparse after every edit to the file, ours or the text view's
+        let _ = project.bibliographyRevision       // read again after every edit to the file, ours or the text view's
         guard Hayagriva.isYAML(path.raw) else { return (BibTeX.entries(in: storage.string), nil) }
-        if let c = hayagrivaCache, c.revision == revision { return (c.entries, c.error) }
-        let r = Hayagriva.entries(in: storage.string)
-        hayagrivaCache = (revision, r.entries, r.error)
-        return r
+        let _ = project.hayagrivaRevision
+        return hayagriva.map { ($0.file.entries, $0.file.error) } ?? ([], nil)
+    }
+
+    public func updateBibliographyEntries() async {
+        if Hayagriva.isYAML(path.raw) { _ = await parsedHayagriva() }
+    }
+
+    /// The parse of the text as it is now. Each text is parsed once, off the main actor, however many callers want it.
+    private func parsedHayagriva() async -> HayagrivaFile {
+        let seq = lastSeq, project = project       // held, as the buffer doesn't own it
+        if let h = hayagriva, h.seq == seq { return h.file }
+        let task: Task<HayagrivaFile, Never>
+        if let p = hayagrivaParse, p.seq == seq {
+            task = p.task
+        } else {
+            let text = storage.string
+            task = Task { await Hayagriva.parse(text) }
+            hayagrivaParse = (seq, task)
+        }
+        let file = await task.value
+        if hayagrivaParse?.seq == seq {       // neither superseded nor already stored by another caller
+            hayagrivaParse = nil
+            hayagriva = (seq, file)
+            project.hayagrivaRevision += 1
+        }
+        return file
     }
 }

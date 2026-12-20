@@ -57,13 +57,34 @@ import TypoTestSupport
         #expect(Hayagriva.entries(in: config).error != nil)
     }
 
+    @Test func openingAndRenamingShowTheForm() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "= x\n", "refs.yml": Self.yaml, "refs.txt": Self.yaml])
+        let b = try await p.open(RelPath("refs.yml")!)
+        #expect(b.hasBibliographyForm && b.bibliographyEntries.entries.count == 2)
+        // Parsed once: neither showing the file nor its form parses the same text again.
+        let revision = p.hayagrivaRevision
+        await b.updateHayagriva()
+        await b.updateBibliographyEntries()
+        #expect(p.hayagrivaRevision == revision)
+        let t = try await p.open(RelPath("refs.txt")!)
+        #expect(!t.hasBibliographyForm)
+        try await p.rename(RelPath("refs.txt")!, to: "more.yml")
+        await t.updateHayagriva()
+        #expect(t.hasBibliographyForm && t.bibliographyEntries.entries.count == 2)
+        try await p.rename(RelPath("more.yml")!, to: "more.txt")
+        #expect(!t.hasBibliographyForm)
+    }
+
     @Test func typingAFirstEntryKeepsTheEditorUntilTheFileIsShownAgain() async throws {
         let (p, _) = try await TestEnv.project(files: ["main.typ": "= x\n", "refs.yml": ""])
         let b = try await p.open(RelPath("refs.yml")!)
         b.apply([Replacement(range: NSRange(location: 0, length: 0), text: Self.yaml)])
+        await b.updateBibliographyEntries()
         #expect(!b.hasBibliographyForm && b.bibliographyEntries.entries.count == 2)
-        #expect(b.updateHayagriva() && b.hasBibliographyForm)
+        await b.updateHayagriva()
+        #expect(b.hasBibliographyForm)
         b.apply([Replacement(range: NSRange(location: 0, length: 0), text: "x: [\n")])
+        await b.updateBibliographyEntries()
         #expect(b.bibliographyEntries.entries.isEmpty && b.bibliographyEntries.error != nil)
     }
 }

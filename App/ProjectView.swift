@@ -213,8 +213,6 @@ struct EditorPane: View {
     /// The last shown buffer: kept on screen while the next file is still opening, so the editor is not torn down
     /// and rebuilt for the moment `selectedBuffer` is nil.
     @State private var held: Buffer?
-    /// Counts the YAML files that turned out to be a bibliography, or no longer one, when they were shown again.
-    @State private var formChecks = 0
 
     /// The selected buffer, or while it opens the previous one.
     private var shownBuffer: Buffer? {
@@ -239,14 +237,13 @@ struct EditorPane: View {
         .onChange(of: project.selectedBuffer, initial: true) { _, b in
             guard let b else { return }
             held = b
-            if b.updateHayagriva() { formChecks += 1 }
+            Task { await b.updateHayagriva() }
         }
     }
 
     /// A bibliography file shows the entry form unless the window switched to its source.
     private var showsBibForm: Bool {
-        let _ = formChecks
-        return sidebar.quickLook == nil && !layout.bibSource && shownBuffer?.hasBibliographyForm == true
+        sidebar.quickLook == nil && !layout.bibSource && shownBuffer?.hasBibliographyForm == true
     }
 
     /// The tab bar sits above the pane's banners and content.

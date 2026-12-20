@@ -29,7 +29,9 @@ public typealias EditActions = NSTextStorage.EditActions
     private(set) var structured: StructuredLang?
     /// Whether this YAML file held hayagriva entries when it was last shown (see `updateHayagriva`).
     var isHayagriva = false
-    var hayagrivaCache: (revision: Int, entries: [BibTeXEntry], error: String?)?
+    /// The entries as of edit `seq`; `hayagrivaParse` is the parse on its way to replace them.
+    var hayagriva: (seq: Seq, file: HayagrivaFile)?
+    var hayagrivaParse: (seq: Seq, task: Task<HayagrivaFile, Never>)?
     private var structuredSpans: [SyntaxSpan] = []
     private var pendingSelection: NSRange?
     var folding = FoldState()                                 // folded headings; see Folding.swift
@@ -55,7 +57,6 @@ public typealias EditActions = NSTextStorage.EditActions
         self.structured = StructuredLang(path: path.raw)
         self.syntax = SyntaxMirror(text)
         super.init()
-        updateHayagriva()
         recolor(NSRange(location: 0, length: storage.length))
         syncKerns()
         storage.delegate = self
@@ -146,7 +147,7 @@ public typealias EditActions = NSTextStorage.EditActions
         let kind = (FileKind.isTypst(new.raw), StructuredLang(path: new.raw) != nil)
         let changed = kind != (isTypst, structured != nil)
         path = new
-        updateHayagriva()
+        if Hayagriva.isYAML(new.raw) { Task { await updateHayagriva() } }
         guard changed else { return }
         isTypst = kind.0
         structured = StructuredLang(path: new.raw)

@@ -13,30 +13,17 @@ extension Project {
     }
 }
 
-/// Above the bibliography file that Bookends fills, in the form and the source view alike; the editors show it read-only.
+/// Above the bibliography file that Bookends fills, see `ReferenceManagerBanner`.
 struct BookendsBanner: View {
     let project: Project
     let buffer: Buffer
 
     var body: some View {
         if buffer.isBookendsManaged, let link = project.bookendsLink {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Label("Managed by Bookends", systemImage: "books.vertical.fill").fontWeight(.medium)
-                    Text(details(link)).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer()
-                    if project.bookendsSyncing { ProgressView().controlSize(.small).accessibilityLabel("Reading from Bookends") }
-                    Button("Sync Now") { Task { await syncNow() } }.buttonStyle(.glass).disabled(project.bookendsSyncing)
-                    Button("Disconnect") { project.disconnectBookends() }.buttonStyle(.glass)
-                        .help("Stop syncing; the file stays as an ordinary bibliography")
-                }
-                if let error = project.bookendsError {
-                    Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
-                }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 14))
-            .padding(.horizontal, 8).padding(.top, 8)
+            ReferenceManagerBanner(title: "Managed by Bookends", libraryName: link.libraryName, lastSynced: link.lastSynced, entryCount: link.entryCount,
+                                   error: project.bookendsError, syncing: project.bookendsSyncing, syncingLabel: "Reading from Bookends",
+                                   disconnectHelp: "Stop syncing; the file stays as an ordinary bibliography",
+                                   sync: syncNow, disconnect: project.disconnectBookends)
         }
     }
 
@@ -45,11 +32,6 @@ struct BookendsBanner: View {
         await project.syncBookends()
         guard project.bookendsLink != nil else { return }       // disconnected meanwhile
         announce(project.bookendsError ?? String(localized: "Synced with Bookends"))
-    }
-
-    private func details(_ link: BookendsLink) -> String {
-        let synced = link.lastSynced.map { String(localized: "Last synced \($0.formatted(.relative(presentation: .named)))") } ?? String(localized: "Not synced yet")
-        return ([link.libraryName, synced] + [link.entryCount.map { String(localized: "\($0) entries") }].compactMap { $0 }).joined(separator: " \u{00B7} ")
     }
 }
 
@@ -78,51 +60,32 @@ struct BookendsConnectSheet: View {
     private var groups: [BookendsGroup] { libraries.first { $0.name == library }?.groups ?? [] }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    HStack {
-                        Picker("Library", selection: $library) {
-                            ForEach(libraries) { Text(($0.name as NSString).deletingPathExtension).tag($0.name) }
-                        }
-                        Button("Reload") { Task { await load() } }.disabled(busy)
+        ReferenceManagerSheet(error: error, busy: busy, busyLabel: "Reading from Bookends", ready: !library.isEmpty && targetPath != nil, connect: connect) {
+            Section {
+                HStack {
+                    Picker("Library", selection: $library) {
+                        ForEach(libraries) { Text(($0.name as NSString).deletingPathExtension).tag($0.name) }
                     }
-                    Picker("Group", selection: $group) {
-                        Text("All References").tag(BookendsGroup?.none)
-                        ForEach(groups) { Text($0.name).tag(Optional($0)) }
-                    }
-                } footer: {
-                    Text("Reads the libraries open in the Bookends app on this Mac. Typo only reads, never changes them.")
+                    Button("Reload") { Task { await load() } }.disabled(busy)
                 }
-                Section {
-                    Picker("Format", selection: $format) {
-                        Text(verbatim: "BibTeX").tag(BookendsFormat.bibtex)
-                        Text(verbatim: "Hayagriva").tag(BookendsFormat.hayagriva)
-                    }
-                    .pickerStyle(.segmented)
-                    TextField("Bibliography File", text: $target, prompt: Text(verbatim: "refs." + format.fileExtension))
-                    if !existing.isEmpty {
-                        Picker("Existing File", selection: Binding(get: { targetPath.flatMap { existing.contains($0) ? $0 : nil } }, set: { if let p = $0 { target = p.raw } })) {
-                            Text("New File").tag(RelPath?.none)
-                            ForEach(existing, id: \.self) { Text($0.raw).tag(Optional($0)) }
-                        }
-                    }
-                } footer: {
-                    Text("Hayagriva is Typst\u{2019}s own YAML format. Every sync overwrites this file with the library\u{2019}s entries. No other file is changed.")
+                Picker("Group", selection: $group) {
+                    Text("All References").tag(BookendsGroup?.none)
+                    ForEach(groups) { Text($0.name).tag(Optional($0)) }
                 }
-                if let error {
-                    Text(error).foregroundStyle(.red).font(.callout).textSelection(.enabled)
-                }
+            } footer: {
+                Text("Reads the libraries open in the Bookends app on this Mac. Typo only reads, never changes them.")
             }
-            .formStyle(.grouped)
-            HStack {
-                if busy { ProgressView().controlSize(.small).accessibilityLabel("Reading from Bookends") }
-                Spacer()
-                SheetButtons(ok: "Connect", disabled: busy || library.isEmpty || targetPath == nil, cancel: { dismiss() }, action: { Task { await connect() } })
+            Section {
+                Picker("Format", selection: $format) {
+                    Text(verbatim: "BibTeX").tag(BookendsFormat.bibtex)
+                    Text(verbatim: "Hayagriva").tag(BookendsFormat.hayagriva)
+                }
+                .pickerStyle(.segmented)
+                TargetFileRows(label: "Bibliography File", prompt: "refs." + format.fileExtension, existing: existing, path: targetPath, target: $target)
+            } footer: {
+                Text("Hayagriva is Typst\u{2019}s own YAML format. Every sync overwrites this file with the library\u{2019}s entries. No other file is changed.")
             }
-            .padding(14)
         }
-        .frame(width: 500)
         .onAppear {
             let file = project.bookendsLink?.target ?? suggested
             format = file.flatMap { BookendsFormat(path: $0.raw) } ?? .bibtex
