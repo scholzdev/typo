@@ -1,0 +1,79 @@
+name: CI
+
+# pull_request, not pull_request_target: this runs the PR's code, so it must keep the read-only token and get no secrets.
+on:
+  pull_request:
+    branches: [main]
+  # PRs, forks included, can read only their own caches and main's, so a bridge change on main refills main's cache.
+  push:
+    branches: [main]
+    paths: [bridge/**, .github/workflows/ci.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode 27.3
+        run: sudo xcode-select -s /Applications/Xcode_27.3.app
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Restore the Typst bridge
+        id: bridge
+        uses: actions/cache/restore@v6
+        with:
+          path: bridge/build/TypstBridge.xcframework
+          key: bridge-${{ hashFiles('bridge/src/**', 'bridge/include/**', 'bridge/Cargo.toml', 'bridge/Cargo.lock', 'bridge/build-xcframework.sh') }}
+
+      # The Rust build caches are needed only to rebuild the bridge; a warm run skips their download.
+      - name: Restore the Rust build
+        id: cargo
+        if: steps.bridge.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            bridge/target/
+          key: cargo-${{ hashFiles('bridge/src/**', 'bridge/include/**', 'bridge/Cargo.toml', 'bridge/Cargo.lock', 'bridge/build-xcframework.sh') }}
+          restore-keys: cargo-
+
+      - name: Build the Typst bridge
+        if: steps.bridge.outputs.cache-hit != 'true'
+        run: bridge/build-xcframework.sh
+
+      # Saved right away rather than at the end of the job, so a failing test doesn't throw away a 30-minute build.
+      - name: Save the Typst bridge
+        if: steps.bridge.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: bridge/build/TypstBridge.xcframework
+          key: ${{ steps.bridge.outputs.cache-primary-key }}
+
+      - name: Save the Rust build
+        if: steps.bridge.outputs.cache-hit != 'true' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            bridge/target/
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+
+      # Checkout dates the sources now, after the restored bridge, which build.sh would then rebuild.
+      - name: Build Typo and run the package tests
+        run: |
+          touch bridge/build/TypstBridge.xcframework
+          ./build.sh --test
+
+      - name: Show the end of the xcodebuild log
+        if: failure()
+        run: tail -n 200 build/xcodebuild.log || true
