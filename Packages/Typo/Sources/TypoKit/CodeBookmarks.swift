@@ -98,7 +98,7 @@ extension Notification.Name {
 extension Project {
     func bookmarksDidChange(from old: [CodeBookmark]) {
         guard bookmarks != old else { return }
-        BookmarkStore(id).save(bookmarks)
+        BookmarkStore(id, defaults: defaults).save(bookmarks)
         NotificationCenter.default.post(name: .bookmarksChanged, object: self)
     }
 

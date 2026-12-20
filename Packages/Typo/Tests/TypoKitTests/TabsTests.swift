@@ -190,17 +190,15 @@ import TypoTestSupport
 
     @Test func tabsComeBackAfterReopeningWithoutMissingFiles() async throws {
         let (p, root) = try await TestEnv.project(files: files)
-        defer { UserDefaults.standard.removeObject(forKey: "Tympan.tabs.\(p.id.raw)") }
         for f in ["a.typ", "b.typ"] { p.select(rel(f)); p.openPermanently(rel(f)) }
         p.select(rel("c.typ"))
         try FileManager.default.removeItem(at: root.appending(path: "a.typ"))
-        let q = try await Project(id: p.id, root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value)
+        let q = try await Project(id: p.id, root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value, defaults: TestEnv.defaults)
         #expect(names(q.tabs) == ["b.typ", "c.typ", "main.typ"] && q.tabs.preview == rel("c.typ"))
     }
 
     @Test func pinnedTabsSurviveCloseOthersAndCloseButNotTheTrashAndComeBackAfterReopening() async throws {
         let (p, root) = try await TestEnv.project(files: files)
-        defer { UserDefaults.standard.removeObject(forKey: "Tympan.tabs.\(p.id.raw)") }
         let sink = FileManager.default.temporaryDirectory.appending(path: "typstcore-trash-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: sink, withIntermediateDirectories: true)
         p.trash = { url in
@@ -216,7 +214,7 @@ import TypoTestSupport
         #expect(names(p.tabs).first == "b.typ" && p.selectedFile == rel("b.typ"))
         p.closeOtherTabs(rel("c.typ"))
         #expect(names(p.tabs) == ["b.typ", "a.typ", "c.typ"] && p.selectedFile == rel("c.typ"))
-        let q = try await Project(id: p.id, root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value)
+        let q = try await Project(id: p.id, root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value, defaults: TestEnv.defaults)
         #expect(names(q.tabs).prefix(2) == ["b.typ", "a.typ"] && q.tabs.pinned == [rel("b.typ"), rel("a.typ")])
         try await p.moveToTrash(rel("a.typ"))
         #expect(names(p.tabs) == ["b.typ", "c.typ"] && p.tabs.pinned == [rel("b.typ")])

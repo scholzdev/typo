@@ -50,14 +50,14 @@ import TypoTestSupport
         let (p, _) = try await TestEnv.project(files: ["main.typ": "= Hi\n", "a.typ": "one\ntwo\n"])
         p.toggleBookmark(rel("a.typ"), line: 1)                     // not open yet: no anchor until it is
         p.updateBookmark(p.bookmarks[0].id) { $0.note = "check"; $0.done = true }
-        let saved = BookmarkStore(p.id).load()
+        let saved = BookmarkStore(p.id, defaults: TestEnv.defaults).load()
         #expect(saved.count == 1 && saved[0].note == "check" && saved[0].done && saved[0].line == 1)
         let a = try await p.open(rel("a.typ"))
         replace(a, NSRange(location: 0, length: 0), "x\n")
-        #expect(p.bookmarks.map(\.line) == [2] && BookmarkStore(p.id).load().map(\.line) == [2])
+        #expect(p.bookmarks.map(\.line) == [2] && BookmarkStore(p.id, defaults: TestEnv.defaults).load().map(\.line) == [2])
         #expect(await p.bookmarkSnippets()[p.bookmarks[0].id] == "two")
         p.toggleBookmark(rel("a.typ"), line: 2)
-        #expect(p.bookmarks.isEmpty && BookmarkStore(p.id).load().isEmpty)
+        #expect(p.bookmarks.isEmpty && BookmarkStore(p.id, defaults: TestEnv.defaults).load().isEmpty)
     }
 
     @Test func nextAndPreviousWrapAcrossFiles() async throws {
@@ -101,7 +101,7 @@ import TypoTestSupport
         p.toggleBookmark(rel("a.typ"), line: 0)                     // a line bookmark beside it
         #expect(p.bookmarks.count == 2 && p.sortedBookmarks.first?.isFile == true)
         try await p.relocate(rel("a.typ"), to: rel("b.typ"))
-        #expect(p.fileBookmark(rel("b.typ")) != nil && BookmarkStore(p.id).load().contains { $0.isFile && $0.path == rel("b.typ") })
+        #expect(p.fileBookmark(rel("b.typ")) != nil && BookmarkStore(p.id, defaults: TestEnv.defaults).load().contains { $0.isFile && $0.path == rel("b.typ") })
         try await p.moveToTrash(rel("b.typ"))
         #expect(p.bookmarks.isEmpty)
     }
@@ -115,7 +115,7 @@ import TypoTestSupport
         #expect(p.bookmarkGroups == ["New Group"] && p.newBookmarkGroupName == "New Group 2")
         p.moveBookmarks([ids[1]], toGroup: "Todo")
         p.renameBookmarkGroup("New Group", to: "Intro")
-        #expect(p.bookmarkGroups == ["Intro", "Todo"] && BookmarkStore(p.id).load().map(\.group).sorted() == ["", "Intro", "Todo"])
+        #expect(p.bookmarkGroups == ["Intro", "Todo"] && BookmarkStore(p.id, defaults: TestEnv.defaults).load().map(\.group).sorted() == ["", "Intro", "Todo"])
         p.renameBookmarkGroup("Todo", to: "")                       // delete: the bookmark stays, ungrouped
         #expect(p.bookmarkGroups == ["Intro"] && p.bookmarks.count == 3)
     }

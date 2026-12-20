@@ -9,6 +9,13 @@ import UIKit
 #endif
 
 public enum TestEnv {
+    /// Per-project state (tabs, bookmarks) goes here, not into the test runner's real defaults, where every run would leave keys behind.
+    nonisolated(unsafe) public static let defaults: UserDefaults = {
+        let name = "typo.tests"
+        UserDefaults().removePersistentDomain(forName: name)
+        return UserDefaults(suiteName: name)!
+    }()
+
     public static var fixtures: URL { Bundle.module.resourceURL!.appending(path: "Fixtures") }
 
     /// One runtime for the whole run, with its own package cache so the @preview download really happens.
@@ -29,7 +36,7 @@ public enum TestEnv {
 
     @MainActor public static func project(_ fixture: String, main: String = "main.typ") async throws -> (Project, URL) {
         let root = try copyFixture(fixture)
-        let p = try await Project(id: ProjectID(), root: root, main: RelPath(main)!, runtime: await runtime.value)
+        let p = try await Project(id: ProjectID(), root: root, main: RelPath(main)!, runtime: await runtime.value, defaults: TestEnv.defaults)
         p.autosaveDelay = nil
         return (p, root)
     }
@@ -72,7 +79,7 @@ extension TestEnv {
             try text.write(to: url, atomically: true, encoding: .utf8)
         }
         let rt = if let runtime { runtime } else { await Self.runtime.value }
-        let p = try await Project(id: ProjectID(), root: root, main: RelPath(main)!, runtime: rt)
+        let p = try await Project(id: ProjectID(), root: root, main: RelPath(main)!, runtime: rt, defaults: TestEnv.defaults)
         p.autosaveDelay = nil
         return (p, root)
     }

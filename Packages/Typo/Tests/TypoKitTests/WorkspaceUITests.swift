@@ -351,11 +351,11 @@ import TypoTestSupport
         let (_, root) = try await TestEnv.project(files: ["main.typ": "x"])
         let recents = RecentProjects(defaults: defaults)
         let id = try recents.register(root: root, main: RelPath("main.typ")!)
-        let a = try await Project.open(id, recents: recents)
+        let a = try await Project.open(id, recents: recents, defaults: TestEnv.defaults)
         #expect(a.previewLocked)
         a.previewLocked = false
         #expect(!recents.isLocked(id))
-        let b = try await Project.open(id, recents: recents)
+        let b = try await Project.open(id, recents: recents, defaults: TestEnv.defaults)
         #expect(!b.previewLocked)
     }
 
