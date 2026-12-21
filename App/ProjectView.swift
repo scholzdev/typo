@@ -264,7 +264,8 @@ struct EditorPane: View {
                 ZoteroBanner(project: project, buffer: buffer)
                 BookendsBanner(project: project, buffer: buffer)
                 if showsBibForm {
-                    BibEditorView(project: project, buffer: buffer, tables: tables, showsSource: Binding(get: { layout.bibSource }, set: { layout.bibSource = $0 }))
+                    BibEditorView(project: project, buffer: buffer, tables: tables, showsSource: Binding(get: { layout.bibSource }, set: { layout.bibSource = $0 }),
+                                 selectedKeys: Binding(get: { layout.bibSelection }, set: { layout.bibSelection = $0 }))
                 } else {
                     EditorView(project: project, buffer: buffer, tables: tables, actions: actions, marks: project.lintHints(in: buffer.path) + (inlineIssues ? project.diagnostics(in: buffer.path) : []), revealToken: project.selectionRequests,
                                layout: layout, focusMode: layout.focus, readOnly: buffer.isSynced)

@@ -20,7 +20,8 @@ struct ReferenceManagerBanner: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Label(title, systemImage: "books.vertical.fill").fontWeight(.medium)
-                Text(details).foregroundStyle(.secondary).lineLimit(1)
+                // Redrawn on a timer: "Last synced 6 seconds ago" would otherwise stay until something else changes.
+                TimelineView(.periodic(from: .now, by: 10)) { _ in Text(details).foregroundStyle(.secondary).lineLimit(1) }
                 Spacer()
                 if syncing { ProgressView().controlSize(.small).accessibilityLabel(syncingLabel) }
                 Button("Sync Now") { Task { await sync() } }.buttonStyle(.glass).disabled(syncing)

@@ -10,6 +10,8 @@ struct BibEditorView: View {
     let buffer: Buffer
     let tables: TableEditing
     @Binding var showsSource: Bool
+    /// The selected entry's key per file, kept while the form is away (the source view, another file).
+    @Binding var selectedKeys: [RelPath: String]
     @State private var query = ""
     @State private var selection: Int?
     @State private var adding = false
@@ -94,10 +96,29 @@ struct BibEditorView: View {
         .sheet(isPresented: $creating) { NewBibEntrySheet(usedKeys: Set(entries.map(\.key)), add: add) }
         .sheet(isPresented: $connectingZotero) { ZoteroConnectSheet(project: project, suggested: isBibTeX ? buffer.path : nil) }
         .sheet(isPresented: $connectingBookends) { BookendsConnectSheet(project: project, suggested: buffer.path) }
-        .onAppear { if selection == nil, !entries.isEmpty { selection = 0 } }
+        .onAppear { if selection == nil { restoreSelection() } }
+        .onDisappear { rememberSelection(for: buffer.path) }
         .task(id: FormContent(path: buffer.path, revision: project.bibliographyRevision)) { await buffer.updateBibliographyEntries() }
-        .onChange(of: entries.isEmpty) { if selection == nil, !entries.isEmpty { selection = 0 } }       // a YAML file's arrive after a parse
-        .onChange(of: buffer.path) { selection = buffer.bibliographyEntries.entries.isEmpty ? nil : 0 }
+        .onChange(of: entries.isEmpty) { if selection == nil { restoreSelection() } }       // a YAML file's arrive after a parse
+        // An edit in the source moves entries: keep the selected one, by key, rather than its old position.
+        .onChange(of: entries.map(\.key)) { old, new in
+            guard let selection, old.indices.contains(selection), !new.isEmpty else { return }
+            self.selection = new.firstIndex(of: old[selection]) ?? min(selection, new.count - 1)
+        }
+        .onChange(of: buffer.path) { old, _ in rememberSelection(for: old); selection = nil; restoreSelection() }
+    }
+
+    /// Selects the entry that was selected when the form last showed this file, else the first.
+    private func restoreSelection() {
+        let entries = buffer.bibliographyEntries.entries
+        guard !entries.isEmpty else { return }
+        selection = selectedKeys[buffer.path].flatMap { key in entries.firstIndex { $0.key == key } } ?? 0
+    }
+
+    /// The key, not the index: edits made in the source move entries around.
+    private func rememberSelection(for path: RelPath) {
+        let entries = buffer.bibliographyEntries.entries
+        if let selection, entries.indices.contains(selection) { selectedKeys[path] = entries[selection].key }
     }
 
     /// What a YAML file's entries have to be parsed again for.
@@ -280,12 +301,10 @@ struct BibEntryForm: View {
                 Text(s.title.isEmpty ? String(localized: "Untitled") : s.title).font(.title2.bold()).lineLimit(3)
                     .foregroundStyle(s.title.isEmpty ? .secondary : .primary).textSelection(.enabled)
                 if !sub.isEmpty { Text(sub).foregroundStyle(.secondary).lineLimit(1) }
-                HStack(spacing: 8) {
-                    Text("@" + entry.key).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-                        .padding(.horizontal, 8).padding(.vertical, 2).background(.quaternary, in: .capsule)
-                        .layoutPriority(1)
-                    Button(copied ? "Copied" : "Copy @key", systemImage: copied ? "checkmark" : "doc.on.doc", action: copyKey)
-                        .buttonStyle(.borderless).controlSize(.small)
+                // In a narrow column the button keeps only its icon, and the key shortens, rather than the label wrapping.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { keyCapsule.fixedSize(); copyButton.fixedSize() }
+                    HStack(spacing: 8) { keyCapsule; copyButton.labelStyle(.iconOnly).fixedSize() }
                 }
                 .padding(.top, 2)
             }
@@ -294,6 +313,16 @@ struct BibEntryForm: View {
                 .labelStyle(.iconOnly).help("Delete Entry (undo with Edit › Undo)")
         }
         .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+    }
+
+    private var keyCapsule: some View {
+        Text("@" + entry.key).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+            .padding(.horizontal, 8).padding(.vertical, 2).background(.quaternary, in: .capsule)
+    }
+
+    private var copyButton: some View {
+        Button(copied ? "Copied" : "Copy @key", systemImage: copied ? "checkmark" : "doc.on.doc", action: copyKey)
+            .buttonStyle(.borderless).controlSize(.small).help("Copy @key")
     }
 
     private var addFieldMenu: some View {
