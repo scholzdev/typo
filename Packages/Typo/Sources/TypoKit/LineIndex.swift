@@ -33,9 +33,10 @@ public struct LineIndex: Sendable {
 }
 
 extension Buffer {
-    /// The 1-based line of a UTF-16 offset in the current text. The index is built once per version of the text.
+    /// The 1-based line of a UTF-16 offset in the current text. The index is built once per version of the text
+    /// (`lastSeq`, like the hayagriva parse), on the main actor: a few milliseconds for 40,000 lines.
     public func line(at offset: Int) -> Int {
-        if let c = lineIndexCache, c.seq == lastSeq, c.index.length == storage.length { return c.index.line(at: offset) }
+        if let c = lineIndexCache, c.seq == lastSeq { return c.index.line(at: offset) }
         let index = LineIndex(storage.string as NSString)
         lineIndexCache = (lastSeq, index)
         return index.line(at: offset)

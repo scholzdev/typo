@@ -32,5 +32,7 @@ import TypoTestSupport
         #expect(b.line(at: 4) == 3)
         replace(b, NSRange(location: 0, length: 0), with: "x\ny\n")
         #expect(b.line(at: 4) == 3 && b.line(at: 8) == 5)
+        replace(b, NSRange(location: 0, length: 1), with: "\n")      // same length, one more line break
+        #expect(b.line(at: 4) == 4 && b.line(at: 8) == 6)
     }
 }
