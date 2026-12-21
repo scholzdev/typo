@@ -1963,6 +1963,16 @@
         }
       }
     },
+    "Adds one level of indentation to the selected lines." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt den ausgewählten Zeilen eine Einrückungsebene hinzu."
+          }
+        }
+      }
+    },
     "After editing the conflict markers away by hand" : {
       "localizations" : {
         "de" : {
@@ -3065,16 +3075,6 @@
         }
       }
     },
-    "Bring the preview back to the project window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschau zurück in das Projektfenster holen"
-          }
-        }
-      }
-    },
     "Browse Fonts…" : {
       "localizations" : {
         "de" : {
@@ -4081,6 +4081,16 @@
         }
       }
     },
+    "Comment Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl auskommentieren"
+          }
+        }
+      }
+    },
     "Commit %lld Files" : {
       "localizations" : {
         "de" : {
@@ -4447,6 +4457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopiert"
+          }
+        }
+      }
+    },
+    "Copies the caret's line, or the selected lines, below themselves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert die Zeile am Cursor oder die ausgewählten Zeilen unter sich."
           }
         }
       }
@@ -5929,6 +5949,16 @@
         }
       }
     },
+    "Duplicate Line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile duplizieren"
+          }
+        }
+      }
+    },
     "Duplicate Row" : {
       "localizations" : {
         "de" : {
@@ -6235,6 +6265,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Präsentation beenden"
+          }
+        }
+      }
+    },
+    "End files with a line break" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien mit Zeilenumbruch beenden"
           }
         }
       }
@@ -8627,6 +8667,26 @@
         }
       }
     },
+    "Join Lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen verbinden"
+          }
+        }
+      }
+    },
+    "Joins the caret's line with the next one, or the selected lines into one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet die Zeile am Cursor mit der nächsten oder die ausgewählten Zeilen zu einer."
+          }
+        }
+      }
+    },
     "Jump to Definition" : {
       "localizations" : {
         "de" : {
@@ -9549,12 +9609,12 @@
         }
       }
     },
-    "Modal editing in the editor: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq. Also in View > Vim Mode." : {
+    "Vim mode is in View > Vim Mode: Esc for Normal mode, i to insert, v for Visual mode, : for w, q and wq." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modales Bearbeiten im Editor: Esc für den Normalmodus, i zum Einfügen, v für den Visuell-Modus, : für w, q und wq. Auch unter Darstellung > Vim-Modus."
+            "value" : "Den Vim-Modus gibt es unter Darstellung > Vim-Modus: Esc für den Normalmodus, i zum Einfügen, v für den Visuell-Modus, : für w, q und wq."
           }
         }
       }
@@ -9725,6 +9785,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach links"
+          }
+        }
+      }
+    },
+    "Move Line Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach unten verschieben"
+          }
+        }
+      }
+    },
+    "Move Line Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach oben verschieben"
           }
         }
       }
@@ -11189,16 +11269,6 @@
         }
       }
     },
-    "Open the preview in its own window" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschau in eigenem Fenster öffnen"
-          }
-        }
-      }
-    },
     "Opens Open Quickly to show a project file in a new tab." : {
       "localizations" : {
         "de" : {
@@ -11797,16 +11867,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Präfix"
-          }
-        }
-      }
-    },
-    "Present the pages full screen" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seiten im Vollbild präsentieren"
           }
         }
       }
@@ -12911,6 +12971,16 @@
         }
       }
     },
+    "Removes one level of indentation from the selected lines." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt eine Einrückungsebene aus den ausgewählten Zeilen."
+          }
+        }
+      }
+    },
     "Removes the text" : {
       "localizations" : {
         "de" : {
@@ -13981,16 +14051,6 @@
         }
       }
     },
-    "Share PDF" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF teilen"
-          }
-        }
-      }
-    },
     "Share PDF…" : {
       "localizations" : {
         "de" : {
@@ -14001,12 +14061,22 @@
         }
       }
     },
-    "Share the PDF" : {
+    "Shift Left" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das PDF teilen"
+            "value" : "Nach links rücken"
+          }
+        }
+      }
+    },
+    "Shift Right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach rechts rücken"
           }
         }
       }
@@ -15323,6 +15393,26 @@
         }
       }
     },
+    "Swaps the caret's line, or the selected lines, with the line above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauscht die Zeile am Cursor oder die ausgewählten Zeilen mit der Zeile darüber."
+          }
+        }
+      }
+    },
+    "Swaps the caret's line, or the selected lines, with the line below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauscht die Zeile am Cursor oder die ausgewählten Zeilen mit der Zeile darunter."
+          }
+        }
+      }
+    },
     "Switch Anyway" : {
       "localizations" : {
         "de" : {
@@ -16427,6 +16517,16 @@
         }
       }
     },
+    "Turns the selected lines into // comments, or back when all of them are comments." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macht die ausgewählten Zeilen zu //-Kommentaren, oder zurück, wenn alle schon Kommentare sind."
+          }
+        }
+      }
+    },
     "Turns the selected lines into a bulleted list, or back into plain lines." : {
       "localizations" : {
         "de" : {
@@ -17462,16 +17562,6 @@
       }
     },
     "Vim Mode" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vim-Modus"
-          }
-        }
-      }
-    },
-    "Vim mode" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {

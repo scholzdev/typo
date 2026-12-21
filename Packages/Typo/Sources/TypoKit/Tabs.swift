@@ -120,12 +120,12 @@ extension Project {
     private var tabsKey: String { "Tympan.tabs.\(id.raw)" }
 
     func saveTabs() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(tabs), forKey: tabsKey)
+        defaults.set(try? JSONEncoder().encode(tabs), forKey: tabsKey)
     }
 
     /// The saved tabs minus files that no longer exist.
     func restoredTabs() -> TabList {
-        guard let data = UserDefaults.standard.data(forKey: tabsKey), let saved = try? JSONDecoder().decode(TabList.self, from: data) else { return TabList() }
+        guard let data = defaults.data(forKey: tabsKey), let saved = try? JSONDecoder().decode(TabList.self, from: data) else { return TabList() }
         var list = TabList()
         for p in saved.paths where exists(p) && !isDirectory(p) { list.show(p, permanent: saved.preview != p) }
         for p in saved.pinned where list.contains(p) { list.pin(p) }

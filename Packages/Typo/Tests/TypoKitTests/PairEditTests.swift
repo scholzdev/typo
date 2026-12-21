@@ -34,11 +34,21 @@ struct PairEditTests {
                 .edit(range: NSRange(location: 0, length: 2), replacement: "$ab$", selection: NSRange(location: 1, length: 2), autoCloser: nil))
     }
 
-    @Test func stepOverOnlyAutoInsertedAdjacentCloser() {
+    @Test func markupMarkersWrapASelection() {
+        let sel = NSRange(location: 3, length: 2)
+        for m in ["*", "_", "`"] {
+            #expect(decide(m, "ab cd", sel, .markup) ==
+                    .edit(range: sel, replacement: "\(m)cd\(m)", selection: NSRange(location: 4, length: 2), autoCloser: nil))
+            #expect(decide(m, "ab cd", sel, .code) == .none)          // multiplication, identifiers: typed as is
+            #expect(decide(m, "ab cd", caret(3), .markup) == .none)   // without a selection nothing is paired
+        }
+    }
+
+    @Test func stepOverAdjacentCloser() {
         #expect(decide(")", "(x)", caret(2), auto: [2]) == .stepOver)
-        #expect(decide(")", "(x)", caret(2), auto: []) == .none)              // typed by hand: insert normally
-        #expect(decide(")", "(x)", caret(2), auto: [5]) == .none)             // not adjacent
-        #expect(decide(")", "(x)y", caret(2), auto: [3]) == .none)            // closer is not directly after the caret
+        #expect(decide(")", "(x)", caret(2), auto: []) == .stepOver)          // typed by hand or by a completion
+        #expect(decide("\"", "f(\"\")", caret(3), .code, auto: []) == .none)  // untracked quote: insert normally
+        #expect(decide(")", "(xy)", caret(2), auto: []) == .none)             // closer is not directly after the caret
         #expect(decide("\"", "f(\"\")", caret(3), .code, auto: [3]) == .stepOver)
         #expect(decide("]", "(x)", caret(2), auto: [2]) == .none)             // a different closer
     }
@@ -77,10 +87,22 @@ struct PairEditTests {
     @Test func backspaceDeletesEmptyAutoPair() {
         let del = PairAction.edit(range: NSRange(location: 1, length: 2), replacement: "", selection: caret(1), autoCloser: nil)
         #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: [2]) == del)
-        #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: []) == .none)       // typed by hand
+        #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: []) == del)         // brackets: typed by hand too
+        #expect(PairEdit.decideBackspace(text: "a[]", selection: caret(2), autoInserted: []) == del)
+        #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(2), autoInserted: []) == .none)    // `"a"|"b"`: maybe two strings
+        #expect(PairEdit.decideBackspace(text: "a)(", selection: caret(2), autoInserted: []) == .none)
         #expect(PairEdit.decideBackspace(text: "a(x)", selection: caret(3), autoInserted: [3]) == .none)     // not empty
         #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(2), autoInserted: [2]) == del)
         #expect(PairEdit.decideBackspace(text: "a()", selection: caret(2), autoInserted: [2], marked: true) == .none)
+    }
+
+    @Test func backspaceAfterAnEmptyBracketPairDeletesBoth() {
+        let del = PairAction.edit(range: NSRange(location: 5, length: 2), replacement: "", selection: caret(5), autoCloser: nil)
+        #expect(PairEdit.decideBackspace(text: "f(len())", selection: caret(7), autoInserted: []) == del)   // `len()|)` -> `len|)`
+        #expect(PairEdit.decideBackspace(text: "f(len[])", selection: caret(7), autoInserted: []) == del)
+        #expect(PairEdit.decideBackspace(text: "f(len(x))", selection: caret(8), autoInserted: []) == .none)  // not empty
+        #expect(PairEdit.decideBackspace(text: "a\"\"", selection: caret(3), autoInserted: []) == .none)    // quotes stay single
+        #expect(PairEdit.decideBackspace(text: "a(]", selection: caret(3), autoInserted: []) == .none)
     }
 
     @Test func trackedClosersFollowEdits() {

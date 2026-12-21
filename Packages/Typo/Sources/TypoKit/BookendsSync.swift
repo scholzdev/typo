@@ -110,14 +110,14 @@ extension Project {
             var file: (text: String, count: Int, keys: BookendsKeys)?
             if !intact || stamp != link.stamp {
                 let items = try await client.items(library: link.library, group: link.group)
-                let format = link.format, known = BookendsLinkStore(id).keys(library: link.library)
+                let format = link.format, known = BookendsLinkStore(id, defaults: defaults).keys(library: link.library)
                 file = await Task.detached { BookendsExport.file(items, format: format, known: known) }.value
             }
             guard var next = bookendsLink, next.sameSource(as: link) else { return }     // disconnected or relinked meanwhile
             if let file {
                 try await writeSynced(file.text, to: link.target, actionName: String(localized: "Sync from Bookends", bundle: .module),
                                       unsaved: BookendsError.unsavedChanges(link.target.name))
-                BookendsLinkStore(id).save(file.keys, library: link.library)
+                BookendsLinkStore(id, defaults: defaults).save(file.keys, library: link.library)
                 guard let latest = bookendsLink, latest.sameSource(as: link) else { return }     // or while writing
                 next = latest
                 next.stamp = stamp

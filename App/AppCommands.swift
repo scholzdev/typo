@@ -103,7 +103,8 @@ struct AppCommand: Identifiable {
                 let d = UserDefaults.standard
                 let format = d.bool(forKey: SettingsKey.formatOnSave)
                     ? (width: d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80, indent: d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2) : nil
-                project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines())
+                project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines(),
+                                                   finalLineBreak: FilePreferences.finalLineBreak())
                 Task { try? await project.saveAll() }
             }
         }]]
@@ -179,6 +180,13 @@ struct AppCommand: Identifiable {
              AppCommand(menu: "Format", title: "Move Section Down", systemImage: "arrow.down.square", shortcut: KeyboardShortcut(.downArrow, modifiers: [.control, .option]), isEnabled: project?.selectedBuffer?.isTypst == true && editor != nil) {
                  if let e = editor?.editor { e.moveSectionAtCaret(up: false) } else { NSSound.beep() }
              }],
+            [AppCommand(menu: "Format", title: "Move Line Up", systemImage: "arrow.up", shortcut: KeyboardShortcut("[", modifiers: [.command, .option]), isEnabled: editor?.editor != nil) { editor?.editor?.perform(.moveUp) },
+             AppCommand(menu: "Format", title: "Move Line Down", systemImage: "arrow.down", shortcut: KeyboardShortcut("]", modifiers: [.command, .option]), isEnabled: editor?.editor != nil) { editor?.editor?.perform(.moveDown) },
+             AppCommand(menu: "Format", title: "Duplicate Line", systemImage: "plus.square.on.square", shortcut: KeyboardShortcut("d", modifiers: [.command, .shift]), isEnabled: editor?.editor != nil) { editor?.editor?.perform(.duplicate) },
+             AppCommand(menu: "Format", title: "Join Lines", systemImage: "arrow.right.and.line.vertical.and.arrow.left", isEnabled: editor?.editor != nil) { editor?.editor?.perform(.join) },
+             AppCommand(menu: "Format", title: "Comment Selection", systemImage: "text.bubble", shortcut: KeyboardShortcut("/"), isEnabled: project?.selectedBuffer?.isTypst == true && editor?.editor != nil) { editor?.editor?.perform(.comment) },
+             AppCommand(menu: "Format", title: "Shift Left", systemImage: "decrease.indent", shortcut: KeyboardShortcut("["), isEnabled: editor?.editor != nil) { editor?.editor?.perform(.shiftLeft) },
+             AppCommand(menu: "Format", title: "Shift Right", systemImage: "increase.indent", shortcut: KeyboardShortcut("]"), isEnabled: editor?.editor != nil) { editor?.editor?.perform(.shiftRight) }],
         ]
     }
 
@@ -229,7 +237,7 @@ struct AppCommand: Identifiable {
              AppCommand(menu: "View", title: "Split Editor", systemImage: "rectangle.split.2x1", shortcut: KeyboardShortcut("t", modifiers: [.command, .control]),
                         isEnabled: !(layout == nil || project == nil || layout?.focus == true), isOn: layout?.split ?? false) { if let project { layout?.toggleSplit(in: project) } },
              AppCommand(menu: "View", title: "Show Inspector", systemImage: "sidebar.trailing", shortcut: KeyboardShortcut("0", modifiers: [.command, .option]),
-                        isEnabled: layout != nil, isOn: layout?.showInspector ?? false) { layout?.showInspector.toggle() },
+                        isEnabled: layout != nil, isOn: layout?.visiblePanels.contains(.inspector) ?? false) { layout?.toggle(.inspector) },
              AppCommand(menu: "View", title: "Bottom Area", systemImage: "rectangle.bottomthird.inset.filled", shortcut: KeyboardShortcut("y", modifiers: [.command, .shift]),
                         isEnabled: layout != nil, isOn: layout?.bottom.isShown ?? false) { layout?.bottom.isShown.toggle() },
              AppCommand(menu: "View", title: "Minimap", systemImage: "sidebar.right", isOn: MinimapSetting.shared.isOn) { MinimapSetting.shared.isOn.toggle() },
@@ -333,7 +341,14 @@ struct AppCommand: Identifiable {
         "Format/Numbered List": "Turns the selected lines into a numbered list, or back into plain lines.",
         "Format/Move Section Up": "Moves the section around the caret, with its subsections, above the previous section of its level.",
         "Format/Move Section Down": "Moves the section around the caret, with its subsections, below the next section of its level.",
-        "Format/Math": "Wraps the selection in $…$ as a math formula, or removes it.",
+        "Format/Move Line Up": "Swaps the caret's line, or the selected lines, with the line above.",
+        "Format/Move Line Down": "Swaps the caret's line, or the selected lines, with the line below.",
+        "Format/Duplicate Line": "Copies the caret's line, or the selected lines, below themselves.",
+        "Format/Join Lines": "Joins the caret's line with the next one, or the selected lines into one.",
+        "Format/Comment Selection": "Turns the selected lines into // comments, or back when all of them are comments.",
+        "Format/Shift Left": "Removes one level of indentation from the selected lines.",
+        "Format/Shift Right": "Adds one level of indentation to the selected lines.",
+        "Format/Math":"Wraps the selection in $…$ as a math formula, or removes it.",
         "Format/Insert Citation…": "Opens the citation picker to insert a reference from the project's bibliography.",
         "Format/Insert Table…": "Opens the table editor to insert a new table at the caret.",
         "Format/Edit Table…": "Opens the table under the caret in the visual table editor.",

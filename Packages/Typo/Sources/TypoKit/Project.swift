@@ -145,14 +145,14 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     /// Each open file's bookmarked line ranges, moved by every edit; not observed, as they change with typing.
     @ObservationIgnored var bookmarkAnchors: [UUID: NSRange] = [:]
     /// The Zotero library synced into a `.bib` file, saved per project (ZoteroSync.swift).
-    public internal(set) var zoteroLink: ZoteroLink? { didSet { if zoteroLink != oldValue { ZoteroLinkStore(id).save(zoteroLink) } } }
+    public internal(set) var zoteroLink: ZoteroLink? { didSet { if zoteroLink != oldValue { ZoteroLinkStore(id, defaults: defaults).save(zoteroLink) } } }
     /// Why the last Zotero sync failed, nil after a successful one.
     public internal(set) var zoteroError: String?
     public internal(set) var zoteroSyncing = false
     /// No sync before this: Zotero asked to back off (Retry-After, Backoff).
     @ObservationIgnored var zoteroNotBefore: Date?
     /// The Bookends library synced into a `.bib` or hayagriva file, saved per project (BookendsSync.swift).
-    public internal(set) var bookendsLink: BookendsLink? { didSet { if bookendsLink != oldValue { BookendsLinkStore(id).save(bookendsLink) } } }
+    public internal(set) var bookendsLink: BookendsLink? { didSet { if bookendsLink != oldValue { BookendsLinkStore(id, defaults: defaults).save(bookendsLink) } } }
     /// Why the last Bookends sync failed, nil after a successful one.
     public internal(set) var bookendsError: String?
     var bookendsSync: Task<Void, Never>?
@@ -190,20 +190,21 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     @ObservationIgnored var eventTap: (@MainActor (EngineEvent) -> Void)?
     private(set) var resyncCount = 0
 
-    public static func open(_ id: ProjectID, recents: RecentProjects,
+    public static func open(_ id: ProjectID, recents: RecentProjects, defaults: UserDefaults = .standard,
                             textFileSettings: @escaping () -> TextFileSettings = { TextFileSettings() }) async throws(ProjectError) -> Project {
         guard let rec = recents.record(id) else { throw .accessDenied }
         let access = try ScopedAccess(resolving: rec.bookmark, fallbackPath: rec.rootPath)
         if access.isStale { recents.refreshBookmark(id, root: access.root) }
         let runtime = await TypstRuntime.shared.value
-        let p = try await Project(id: id, root: access.root, main: rec.main, runtime: runtime, access: access, textFileSettings: textFileSettings)
+        let p = try await Project(id: id, root: access.root, main: rec.main, runtime: runtime, access: access, defaults: defaults, textFileSettings: textFileSettings)
         p.previewLocked = rec.locked ?? true     // before `recents` is set, so it is not written back
         p.recents = recents
         return p
     }
 
-    public init(id: ProjectID, root: URL, main: RelPath, runtime: TypstRuntime, access: ScopedAccess? = nil,
+    public init(id: ProjectID, root: URL, main: RelPath, runtime: TypstRuntime, access: ScopedAccess? = nil, defaults: UserDefaults = .standard,
          textFileSettings: @escaping () -> TextFileSettings = { TextFileSettings() }) async throws(ProjectError) {
+        self.defaults = defaults
         self.textFileSettings = textFileSettings
         self.id = id
         self.root = root
@@ -225,9 +226,9 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         }
         // A project whose main was trashed (no other .typ left) must still open, with nothing selected.
         tabs = restoredTabs()
-        bookmarks = BookmarkStore(id).load().filter { exists($0.path) }
-        zoteroLink = ZoteroLinkStore(id).load()
-        bookendsLink = BookendsLinkStore(id).load()
+        bookmarks = BookmarkStore(id, defaults: defaults).load().filter { exists($0.path) }
+        zoteroLink = ZoteroLinkStore(id, defaults: defaults).load()
+        bookendsLink = BookendsLinkStore(id, defaults: defaults).load()
         if FileManager.default.fileExists(atPath: root.appending(path: main.raw).path) {
             try await open(main)
             selectedFile = main
@@ -247,6 +248,9 @@ public struct FileNode: Identifiable, Sendable, Equatable {
 
     func takeSeq() -> Seq { defer { nextSeq = Seq(raw: nextSeq.raw + 1) }; return nextSeq }
     var lastRecordedSeq: Seq { Seq(raw: nextSeq.raw - 1) }
+
+    /// Where this project's tabs, bookmarks and Zotero link are saved.
+    let defaults: UserDefaults
 
     /// Set by the app from its settings; read at every open, reload and save, so changes apply at once.
     @ObservationIgnored public var textFileSettings: () -> TextFileSettings = { TextFileSettings() }
@@ -279,6 +283,9 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     }
 
     /// The shared disk-read task for `path`, created and registered in `opening` synchronously.
+    /// While the final line break goes in at open, which must not keep a preview tab.
+    @ObservationIgnored private var addingLineBreak = false
+
     @discardableResult private func startOpening(_ path: RelPath) -> Task<Buffer, any Error> {
         if let t = opening[path] { return t }
         if let b = buffers[path] { return Task { b } }
@@ -296,6 +303,13 @@ public struct FileNode: Identifiable, Sendable, Equatable {
             self.anchorBookmarks(in: b)
             self.diskHashes[path] = text.hashValue
             self.identify(path)
+            if settings.finalLineBreak, let edit = FinalLineBreak.edit(in: text) {
+                b.undoManager.disableUndoRegistration()
+                self.addingLineBreak = true
+                b.apply([edit])
+                self.addingLineBreak = false
+                b.undoManager.enableUndoRegistration()
+            }
             return b
         }
         opening[path] = task
@@ -308,7 +322,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         if buffers[path]?.isDirty == false { dirtyRevision += 1 }
         buffers[path]?.lastSeq = e.seq
         hasUnsavedChanges = true
-        if tabs.preview == path { tabs.makePermanent(path) }
+        if tabs.preview == path, !addingLineBreak { tabs.makePermanent(path) }   // the break added at open is no edit of yours
         if BibliographyFile.isBibliography(path.raw) { bibliographyRevision += 1 }
         log.append(e)
         engine.send(.edit(e))

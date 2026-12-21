@@ -13,7 +13,7 @@ struct TextEditingDisplaySettings: View {
     @AppStorage(SettingsKey.formatOnComplete) private var formatOnComplete = false
     @AppStorage(SettingsKey.highlightOccurrences) private var highlightOccurrences = true
     @AppStorage(SettingsKey.occurrenceDelay) private var occurrenceDelay = 0.25
-    @AppStorage(SettingsKey.overscroll) private var overscroll = "none"
+    @AppStorage(SettingsKey.overscroll) private var overscroll = "medium"
     @AppStorage(SettingsKey.wrapLines) private var wrapLines = true
     @AppStorage(SettingsKey.wrapIndent) private var wrapIndent = 0
     @AppStorage(SettingsKey.animatedCaret) private var animatedCaret = true
@@ -23,12 +23,14 @@ struct TextEditingDisplaySettings: View {
     @AppStorage(SettingsKey.colorPickerStyle) private var colorPickerStyle = ColorPickerStyle.wheel
     @AppStorage(SettingsKey.inlayHints) private var inlayHints = false
     @AppStorage(SettingsKey.typewriter) private var typewriter = false
+    @Bindable private var minimap = MinimapSetting.shared
 
     var body: some View {
         Form {
             Section {
                 Toggle("Line numbers", isOn: $lineNumbers)
                 Toggle("Code folding ribbon", isOn: $foldingRibbon)
+                Toggle("Minimap", isOn: $minimap.isOn)
                 LabeledContent("Folding animation") {
                     Stepper(foldDuration.formatted(.number.precision(.fractionLength(2))) + " seconds",
                             value: $foldDuration, in: 0.05...2, step: 0.05).monospacedDigit()

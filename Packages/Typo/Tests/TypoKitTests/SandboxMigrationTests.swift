@@ -54,13 +54,13 @@ import TypoTestSupport
         let recents = RecentProjects(defaults: defaults)
         let id = try recents.register(root: root, main: RelPath("main.typ")!)
         recents.corruptBookmark(id)
-        let p = try await Project.open(id, recents: recents)
+        let p = try await Project.open(id, recents: recents, defaults: TestEnv.defaults)
         #expect(p.root.standardizedFileURL.path == root.standardizedFileURL.path)
         #expect(recents.record(id)?.bookmark != Data([1, 2, 3]))
 
         recents.corruptBookmark(id)
         try fm.removeItem(at: root)
-        await #expect(throws: ProjectError.self) { _ = try await Project.open(id, recents: recents) }
+        await #expect(throws: ProjectError.self) { _ = try await Project.open(id, recents: recents, defaults: TestEnv.defaults) }
     }
 }
 

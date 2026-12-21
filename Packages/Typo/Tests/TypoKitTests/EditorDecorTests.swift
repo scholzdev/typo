@@ -42,4 +42,30 @@ import TypoTestSupport
                                               CGRect(x: 0, y: 16, width: 30, height: 16)])
         #expect(rects == [CGRect(x: 0, y: 0, width: 60, height: 16), CGRect(x: 0, y: 16, width: 30, height: 16)])
     }
+
+    @Test func selectionOutlineIsOneShapeAcrossLines() {
+        // Three lines with a 2-point gap between them: one outline, full lines reaching the right edge.
+        let segments = [CGRect(x: 40, y: 0, width: 20, height: 14), CGRect(x: 5, y: 16, width: 30, height: 14),
+                        CGRect(x: 5, y: 32, width: 25, height: 14)]
+        let outlines = SelectionShape.outlines(segments, left: 5, right: 100)
+        #expect(outlines == [[CGPoint(x: 40, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 32), CGPoint(x: 30, y: 32),
+                              CGPoint(x: 30, y: 46), CGPoint(x: 5, y: 46), CGPoint(x: 5, y: 16), CGPoint(x: 40, y: 16)]])
+    }
+
+    @Test func selectionOutlineSingleLineAndApartLines() {
+        #expect(SelectionShape.outlines([CGRect(x: 10, y: 0, width: 20, height: 14)], left: 5, right: 100)
+                == [[CGPoint(x: 10, y: 0), CGPoint(x: 30, y: 0), CGPoint(x: 30, y: 14), CGPoint(x: 10, y: 14)]])
+        // The end of one line and the start of the next do not overlap: two shapes.
+        let apart = SelectionShape.outlines([CGRect(x: 60, y: 0, width: 10, height: 14), CGRect(x: 5, y: 16, width: 20, height: 14)],
+                                            left: 5, right: 100)
+        #expect(apart.count == 2)
+        #expect(apart[0] == [CGPoint(x: 60, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 16), CGPoint(x: 60, y: 16)])
+    }
+
+    @Test func selectionOutlineDropsTheEmptyLineAfterAFinalBreak() {
+        // Ending at the start of a line selects the previous line's break: that line reaches the right edge, nothing below.
+        let outlines = SelectionShape.outlines([CGRect(x: 5, y: 0, width: 30, height: 14), CGRect(x: 5, y: 16, width: 0, height: 14)],
+                                               left: 5, right: 100)
+        #expect(outlines == [[CGPoint(x: 5, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 14), CGPoint(x: 5, y: 14)]])
+    }
 }

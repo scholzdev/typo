@@ -181,6 +181,8 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
         p.cursorMoved(in: f, to: 5)                                // an edit since the last report: typing
         for _ in 0..<400 where p.preview.targetSerial == before { try await Task.sleep(for: .milliseconds(10)) }
         #expect(p.preview.targetSerial != before && !p.preview.targetDecision.marker)
+        _ = await p.settle()                                       // the edit's compile result resyncs the preview
+        try await Task.sleep(for: .milliseconds(300))
         let asked = p.preview.targetSerial
         p.cursorMoved(in: f, to: 6, programmatic: true)
         try await Task.sleep(for: .milliseconds(300))

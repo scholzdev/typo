@@ -32,8 +32,19 @@ public struct TextFileSettings: Sendable, Equatable {
     public var fallback: TextEncoding = .utf8    // used when a file is not valid UTF-8
     public var lineEnding: LineEnding = .lf      // new files, and conversion
     public var convertOnSave = false
-    public init(fallback: TextEncoding = .utf8, lineEnding: LineEnding = .lf, convertOnSave: Bool = false) {
-        self.fallback = fallback; self.lineEnding = lineEnding; self.convertOnSave = convertOnSave
+    public var finalLineBreak = false            // a file without a line break at its end gets one when it opens
+    public init(fallback: TextEncoding = .utf8, lineEnding: LineEnding = .lf, convertOnSave: Bool = false, finalLineBreak: Bool = false) {
+        self.fallback = fallback; self.lineEnding = lineEnding; self.convertOnSave = convertOnSave; self.finalLineBreak = finalLineBreak
+    }
+}
+
+/// Text ends with a line break, so the editor always shows an empty last line, as Xcode does for its files.
+public enum FinalLineBreak {
+    /// The edit that appends the break; nil for empty text or text that already ends with one.
+    public static func edit(in text: String) -> Replacement? {
+        let ns = text as NSString
+        guard ns.length > 0, ns.character(at: ns.length - 1) != 0x0A else { return nil }
+        return Replacement(range: NSRange(location: ns.length, length: 0), text: "\n")
     }
 }
 

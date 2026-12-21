@@ -76,6 +76,7 @@ extension EditorView.Coordinator {
 /// View-menu commands of the editor; the preview keeps ⌘+, ⌘− and ⌘0.
 struct EditorComfortCommands: Commands {
     @AppStorage(SettingsKey.editorFontSize) private var fontSize = EditorStyle.defaultSize
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
     let recents: RecentProjects
     private let focus = FocusedCommandContext()
 
@@ -84,7 +85,7 @@ struct EditorComfortCommands: Commands {
     var body: some Commands {
         let ctx = context
         CommandGroup(after: .toolbar) {
-            let _ = fontSize    // observed: the text size items' enabled state reads UserDefaults
+            let _ = (fontSize, vimMode)    // observed: the text size items and the Vim Mode check mark read UserDefaults
             Divider()
             AppCommands.items(AppCommands.library(ctx))
             Divider()

@@ -8,11 +8,11 @@ import SwiftUI
 struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
     let autosaveName: String
     let showsTrailing: Bool
+    /// The narrowest each pane gets, also while the window resizes; the leading pane wins when both do not fit.
+    var leadingMin: CGFloat = 320
+    var trailingMin: CGFloat = 280
     let leading: Leading
     let trailing: Trailing
-
-    private static var leadingMin: CGFloat { 320 }
-    private static var trailingMin: CGFloat { 280 }
 
     /// Keeps the split below the window's toolbar and title area (`contentLayoutRect`). A full-size content
     /// window lets the detail column reach under it, and the editor's gutter line then ran through the title.
@@ -44,6 +44,14 @@ struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
     final class Split: NSSplitView {
         var needsHalf = false
         var wantsTrailing = true
+        var leadingMin: CGFloat = 320
+        var trailingMin: CGFloat = 280
+
+        /// The divider position that keeps both panes at their minimum, the leading one first.
+        func clamped(_ position: CGFloat) -> CGFloat {
+            let room = bounds.width - dividerThickness
+            return min(max(position, min(leadingMin, room)), max(room - trailingMin, min(leadingMin, room)))
+        }
         // NSSplitView keeps drawing the divider of a hidden pane at its old position: a stray line through the editor.
         override func drawDivider(in rect: NSRect) {
             if subviews.count == 2, subviews[1].isHidden { return }
@@ -57,7 +65,11 @@ struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
             if subviews.count == 2, subviews[1].isHidden, subviews[0].frame != bounds { subviews[0].frame = bounds; needsDisplay = true }
             if needsHalf, bounds.width > 0 {
                 needsHalf = false
-                setPosition((bounds.width - dividerThickness) / 2, ofDividerAt: 0)
+                setPosition(clamped((bounds.width - dividerThickness) / 2), ofDividerAt: 0)
+            } else if subviews.count == 2, !subviews[1].isHidden, bounds.width > 0 {
+                // NSSplitView shares a window resize proportionally and ignores the minimums.
+                let position = subviews[0].frame.width, wanted = clamped(position)
+                if abs(wanted - position) > 0.5 { setPosition(wanted, ofDividerAt: 0) }
             }
         }
     }
@@ -68,9 +80,8 @@ struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
         var savedPosition: CGFloat?
 
         func splitView(_ s: NSSplitView, canCollapseSubview v: NSView) -> Bool { false }
-        func splitView(_ s: NSSplitView, constrainMinCoordinate p: CGFloat, ofSubviewAt i: Int) -> CGFloat { max(p, SplitPanes.leadingMin) }
-        func splitView(_ s: NSSplitView, constrainMaxCoordinate p: CGFloat, ofSubviewAt i: Int) -> CGFloat {
-            min(p, s.bounds.width - s.dividerThickness - SplitPanes.trailingMin)
+        func splitView(_ s: NSSplitView, constrainSplitPosition p: CGFloat, ofSubviewAt i: Int) -> CGFloat {
+            (s as? Split)?.clamped(p) ?? p
         }
     }
 
@@ -94,6 +105,8 @@ struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
         split.autosaveName = autosaveName
         c.trailing.isHidden = !showsTrailing
         split.wantsTrailing = showsTrailing
+        split.leadingMin = leadingMin
+        split.trailingMin = trailingMin
         return container
     }
 
@@ -103,13 +116,18 @@ struct SplitPanes<Leading: View, Trailing: View>: NSViewRepresentable {
         c.leading.rootView = leading
         c.trailing.rootView = trailing
         split.wantsTrailing = showsTrailing
+        if split.leadingMin != leadingMin || split.trailingMin != trailingMin {
+            split.leadingMin = leadingMin
+            split.trailingMin = trailingMin
+            split.needsLayout = true
+        }
         if !showsTrailing, !c.trailing.isHidden {
             c.savedPosition = c.leading.frame.width
             c.trailing.isHidden = true
             split.needsLayout = true
         } else if showsTrailing, c.trailing.isHidden {
             c.trailing.isHidden = false
-            split.setPosition(c.savedPosition ?? (split.bounds.width - split.dividerThickness) / 2, ofDividerAt: 0)
+            split.setPosition(split.clamped(c.savedPosition ?? (split.bounds.width - split.dividerThickness) / 2), ofDividerAt: 0)
         }
     }
 }

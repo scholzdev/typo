@@ -172,10 +172,10 @@ private let bibB = "\n@book{jones2021,\n\ttitle = {Beta},\n\tauthor = {Jones, Bo
         let refs = try await p.open(rel("refs.bib")), other = try await p.open(rel("other.bib"))
         await p.connectZotero(ZoteroLink(source: .local, userID: "0", collection: nil, target: rel("refs.bib")))
         #expect(refs.isZoteroManaged && !other.isZoteroManaged)
-        #expect(ZoteroLinkStore(p.id).load()?.target == rel("refs.bib"))
+        #expect(ZoteroLinkStore(p.id, defaults: TestEnv.defaults).load()?.target == rel("refs.bib"))
         await p.syncZotero(key: nil, transport: ZoteroStub { _ in ZoteroResponse(status: 200, body: Data(bibA.utf8)) }.transport)
         p.disconnectZotero()
-        #expect(!refs.isZoteroManaged && p.zoteroLink == nil && ZoteroLinkStore(p.id).load() == nil)
+        #expect(!refs.isZoteroManaged && p.zoteroLink == nil && ZoteroLinkStore(p.id, defaults: TestEnv.defaults).load() == nil)
         #expect(try text(root, "refs.bib") == ZoteroLink.fileText(bibA))      // the file stays as plain BibTeX
     }
 

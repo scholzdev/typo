@@ -167,7 +167,7 @@ private func parse(_ items: [BookendsItem], _ format: BookendsFormat) -> BibFile
         stub.edit { $0[1].citekey = "smith2021" }
         await p.syncBookends(transport: stub.transport)
         #expect(try text(root, file).contains("smith2021"))
-        #expect(BookendsLinkStore(p.id).load()?.target == rel(file))
+        #expect(BookendsLinkStore(p.id, defaults: TestEnv.defaults).load()?.target == rel(file))
     }
 
     @Test func keysSurviveDeletionAndReconnecting() async throws {

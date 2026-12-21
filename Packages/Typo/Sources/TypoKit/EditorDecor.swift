@@ -101,4 +101,34 @@ public enum SelectionShape {
         }
         return out
     }
+
+    /// The selection as Xcode draws it: one shape, not a rect per line. A line the selection runs past reaches `right`,
+    /// a line after the first starts at `left`, and the gaps between lines close. Ending at the start of a line adds
+    /// nothing below. Two lines that do not overlap stay two shapes. Corners go clockwise from the top left.
+    public static func outlines(_ segments: [CGRect], left: CGFloat, right: CGFloat) -> [[CGPoint]] {
+        var lines = lineRects(segments)
+        if lines.count > 1, let end = lines.last, end.width < 1 {
+            lines.removeLast()
+            lines[lines.count - 1].size.width = right - lines[lines.count - 1].minX   // its line break is selected
+        }
+        guard let first = lines.first, let last = lines.last else { return [] }
+        func box(_ r: CGRect) -> [CGPoint] {
+            [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
+        }
+        if lines.count == 1 { return [box(first)] }
+        let top = CGRect(x: first.minX, y: first.minY, width: right - first.minX, height: lines[1].minY - first.minY)
+        let bottom = CGRect(x: left, y: last.minY, width: last.maxX - left, height: last.height)
+        if lines.count == 2, top.minX >= bottom.maxX { return [box(top), box(bottom)] }
+        let corners = [CGPoint(x: top.minX, y: top.minY), CGPoint(x: right, y: top.minY), CGPoint(x: right, y: bottom.minY),
+                       CGPoint(x: bottom.maxX, y: bottom.minY), CGPoint(x: bottom.maxX, y: bottom.maxY), CGPoint(x: left, y: bottom.maxY),
+                       CGPoint(x: left, y: top.maxY), CGPoint(x: top.minX, y: top.maxY)]
+        // A side that lies on its neighbour's line leaves a corner that is no corner: drop it.
+        var out: [CGPoint] = []
+        for (i, p) in corners.enumerated() {
+            let prev = out.last ?? corners[(i + corners.count - 1) % corners.count], next = corners[(i + 1) % corners.count]
+            if p == prev || (prev.x == p.x && p.x == next.x) || (prev.y == p.y && p.y == next.y) { continue }
+            out.append(p)
+        }
+        return [out]
+    }
 }

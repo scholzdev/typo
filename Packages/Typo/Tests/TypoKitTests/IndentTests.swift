@@ -30,6 +30,32 @@ struct IndentTests {
         #expect(enter("\"a[|", mode: .text) == "\"a[\n|")
     }
 
+    @Test func enterContinuesAList() {
+        #expect(enter("- a|") == "- a\n- |")
+        #expect(enter("+ a|") == "+ a\n+ |")
+        #expect(enter("/ Term: a|") == "/ Term: a\n/ |")
+        #expect(enter("  - a|") == "  - a\n  - |")
+        #expect(enter("- a|b") == "- a\n- |b")
+    }
+
+    @Test func enterCountsANumberedListOn() {
+        #expect(enter("3. a|") == "3. a\n4. |")
+        #expect(enter("9. a|") == "9. a\n10. |")
+    }
+
+    @Test func enterOnAnEmptyItemEndsTheList() {
+        #expect(enter("- a\n- |") == "- a\n|")
+        #expect(enter("- a\n  - |") == "- a\n|")
+        #expect(enter("1. a\n2. |") == "1. a\n|")
+    }
+
+    @Test func enterLeavesWhatIsNotAListItem() {
+        #expect(enter("-a|") == "-a\n|")
+        #expect(enter("|- a") == "\n|- a")
+        #expect(enter("- a|", mode: .code) == "- a\n|")
+        #expect(enter("- a|", mode: .text) == "- a\n|")
+    }
+
     @Test func enterOnBlankLineDropsTrailingBlanks() {
         #expect(enter("a\n  |") == "a\n\n  |")
     }

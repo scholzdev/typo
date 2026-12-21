@@ -1,0 +1,20 @@
+name: Triage
+
+# pull_request_target so PRs from forks get a token that can label; it never checks out PR code.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api "repos/$REPO/issues/$NUMBER/labels" -f "labels[]=needs triage"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}

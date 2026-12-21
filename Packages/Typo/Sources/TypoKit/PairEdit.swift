@@ -13,6 +13,8 @@ public enum PairAction: Equatable, Sendable {
 public enum PairEdit {
     static let closers: Set<Character> = [")", "]", "}"]
     static let pairs: [Character: Character] = ["(": ")", "[": "]", "{": "}", "$": "$", "\"": "\""]
+    /// Markup that only wraps a selection: typed alone, `*`, `_` and a backtick stay single (lists, words, code).
+    static let markupWrappers: Set<Character> = ["*", "_", "`"]
 
     /// `autoInserted` holds the locations of closers this editor inserted that are still unchanged.
     public static func decide(typed: String, text: String, selection: NSRange, mode: SyntaxMode,
@@ -21,9 +23,10 @@ public enum PairEdit {
         let ns = text as NSString
         guard selection.location >= 0, NSMaxRange(selection) <= ns.length else { return .none }
 
-        if selection.length == 0, autoInserted.contains(selection.location), selection.location < ns.length,
+        // Brackets step over even when typed by hand (completions insert pairs untracked); quotes and `$` only when tracked.
+        if selection.length == 0, selection.location < ns.length,
            ns.substring(with: NSRange(location: selection.location, length: 1)) == typed,
-           closers.contains(c) || c == "$" || c == "\"" {
+           closers.contains(c) || ((c == "$" || c == "\"") && autoInserted.contains(selection.location)) {
             return .stepOver
         }
         // A space inside a fresh `$|$` opens display math: `$ | $`.
@@ -32,6 +35,12 @@ public enum PairEdit {
            ns.substring(with: NSRange(location: selection.location - 1, length: 2)) == "$$" {
             return .edit(range: selection, replacement: "  ", selection: NSRange(location: selection.location + 1, length: 0),
                          autoCloser: selection.location + 2)
+        }
+        if markupWrappers.contains(c) {
+            guard mode == .markup, selection.length > 0 else { return .none }
+            let inner = ns.substring(with: selection)
+            return .edit(range: selection, replacement: "\(c)\(inner)\(c)",
+                         selection: NSRange(location: selection.location + 1, length: selection.length), autoCloser: nil)
         }
         guard let closer = pairs[c] else { return .none }
         if c == "$", selection.location > 0, ns.substring(with: NSRange(location: selection.location - 1, length: 1)) == "\\" { return .none }   // `\$`
@@ -50,13 +59,21 @@ public enum PairEdit {
                      selection: NSRange(location: selection.location + 1, length: 0), autoCloser: selection.location + 1)
     }
 
-    /// Backspace with the caret between an auto-inserted, still empty pair deletes both characters.
+    /// Backspace with the caret in an empty pair deletes both characters: always for brackets, and for
+    /// quotes and `$` only when auto-inserted (`"a"|"b"` touches two strings, not one pair).
+    /// Right after an empty bracket pair (`len()|`) it deletes both too, so no lone `(` is left behind.
     public static func decideBackspace(text: String, selection: NSRange, autoInserted: Set<Int>, marked: Bool = false, enabled: Bool = true) -> PairAction {
         let ns = text as NSString
         let p = selection.location
-        guard enabled, !marked, selection.length == 0, p > 0, p < ns.length, autoInserted.contains(p),
+        guard enabled, !marked, selection.length == 0 else { return .none }
+        if p >= 2, let close = ns.substring(with: NSRange(location: p - 1, length: 1)).first, closers.contains(close),
+           let open = ns.substring(with: NSRange(location: p - 2, length: 1)).first, pairs[open] == close {
+            return .edit(range: NSRange(location: p - 2, length: 2), replacement: "", selection: NSRange(location: p - 2, length: 0), autoCloser: nil)
+        }
+        guard p > 0, p < ns.length,
               let open = ns.substring(with: NSRange(location: p - 1, length: 1)).first,
-              pairs[open].map(String.init) == ns.substring(with: NSRange(location: p, length: 1)) else { return .none }
+              let close = pairs[open], String(close) == ns.substring(with: NSRange(location: p, length: 1)),
+              closers.contains(close) || autoInserted.contains(p) else { return .none }
         return .edit(range: NSRange(location: p - 1, length: 2), replacement: "", selection: NSRange(location: p - 1, length: 0), autoCloser: nil)
     }
 

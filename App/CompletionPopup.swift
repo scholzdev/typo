@@ -97,6 +97,8 @@ import TypstEngine
         guard panel.isVisible else { return }
         panel.hide()
         items = []
+        // The table must forget the rows too: a later layout pass (the panel fading out) asked for rows that were gone.
+        table.reloadData()
     }
 
     /// Moves the selection, clamped to the ends.

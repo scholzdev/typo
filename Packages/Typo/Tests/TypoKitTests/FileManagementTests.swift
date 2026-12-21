@@ -93,7 +93,7 @@ import TypoTestSupport
         try "#include \"part.typ\"\n".write(to: root.appending(path: "src/other.typ"), atomically: true, encoding: .utf8)
         try "Part\n".write(to: root.appending(path: "src/part.typ"), atomically: true, encoding: .utf8)
         let id = try recents.register(root: root, main: rel("src/main.typ"))
-        let p = try await Project(id: id, root: root, main: rel("src/main.typ"), runtime: await TestEnv.runtime.value)
+        let p = try await Project(id: id, root: root, main: rel("src/main.typ"), runtime: await TestEnv.runtime.value, defaults: TestEnv.defaults)
         p.autosaveDelay = nil
         p.recents = recents
         let b = try await p.open(rel("src/main.typ"))
@@ -406,7 +406,7 @@ import TypoTestSupport
         try await p.moveToTrash(rel("main.typ"))
         #expect(p.preview.pages.isEmpty)                          // no document, not the last good one
         // The recents record still names the trashed main; reopening must not fail on it.
-        let again = try await Project(id: ProjectID(), root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value)
+        let again = try await Project(id: ProjectID(), root: root, main: rel("main.typ"), runtime: await TestEnv.runtime.value, defaults: TestEnv.defaults)
         #expect(again.selectedFile == nil && again.files.map(\.id.raw) == ["notes.txt"])
     }
 

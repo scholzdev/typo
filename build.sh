@@ -3,7 +3,7 @@
 #
 #   ./build.sh            Release build into build/Typo.app
 #   ./build.sh --debug    Debug build instead
-#   ./build.sh --bridge   rebuild the Rust bridge even if it looks current
+#   ./build.sh --bridge   rebuild the Rust bridge even if its sources are unchanged
 #   ./build.sh --test     also run the Swift package tests
 #   ./build.sh --open     open the app when the build is done
 set -euo pipefail
@@ -28,9 +28,18 @@ need xcodegen "Install it with: brew install xcodegen"
 step() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 
 xcframework=bridge/build/TypstBridge.xcframework
+stamp=bridge/build/inputs.sha256
+bridge_sources=(bridge/src bridge/include bridge/Cargo.toml bridge/Cargo.lock bridge/build-xcframework.sh)
+# One hash over the bridge's sources and the Typst version Cargo.lock pins, so a pull or a branch switch that
+# leaves them as they were doesn't rebuild.
+inputs=$(find "${bridge_sources[@]}" -type f ! -name .DS_Store -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 if [[ $bridge == auto ]]; then
-    # Rebuild when the bridge is missing or its Rust sources changed since the last build.
-    if [[ ! -d $xcframework ]] || [[ -n $(find bridge/src bridge/include bridge/Cargo.toml bridge/Cargo.lock -newer "$xcframework" -print -quit) ]]; then
+    if [[ ! -d $xcframework ]]; then
+        bridge=yes
+    elif [[ ! -f $stamp ]]; then
+        # A bridge built before the hash: trust it while no source is newer, as the old check did.
+        if [[ -n $(find "${bridge_sources[@]}" -newer "$xcframework" -print -quit) ]]; then bridge=yes; else echo "$inputs" >"$stamp"; fi
+    elif [[ $(<"$stamp") != "$inputs" ]]; then
         bridge=yes
     fi
 fi
@@ -38,6 +47,9 @@ if [[ $bridge == yes ]]; then
     need cargo "Install Rust with: curl https://sh.rustup.rs -sSf | sh"
     step "Building the Typst bridge (the first build takes a few minutes)"
     bridge/build-xcframework.sh
+    echo "$inputs" >"$stamp"
+else
+    step "Typst bridge is current"
 fi
 
 step "Generating Typo.xcodeproj"

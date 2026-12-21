@@ -383,6 +383,16 @@
         }
       }
     },
+    "Comment Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl auskommentieren"
+          }
+        }
+      }
+    },
     "Comments" : {
       "localizations" : {
         "de" : {
@@ -485,6 +495,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Überschrift herabstufen"
+          }
+        }
+      }
+    },
+    "Duplicate Line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile duplizieren"
           }
         }
       }
@@ -731,6 +751,16 @@
         }
       }
     },
+    "Join Lines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen verbinden"
+          }
+        }
+      }
+    },
     "Keywords" : {
       "localizations" : {
         "de" : {
@@ -879,6 +909,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Änderungen"
+          }
+        }
+      }
+    },
+    "Move Line Down" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach unten verschieben"
+          }
+        }
+      }
+    },
+    "Move Line Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeile nach oben verschieben"
           }
         }
       }
@@ -1085,6 +1135,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auswahl"
+          }
+        }
+      }
+    },
+    "Shift Left" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach links rücken"
+          }
+        }
+      }
+    },
+    "Shift Right" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach rechts rücken"
           }
         }
       }
