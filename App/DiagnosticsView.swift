@@ -96,10 +96,9 @@ struct IssueRow: View {
     var place: String {
         switch diagnostic.origin {
         case .project(let loc):
-            guard let text = project.buffer(for: loc.file)?.storage.string as NSString?, loc.range.location <= text.length else { return loc.file.raw }
-            var line = 1
-            for i in 0..<loc.range.location where text.character(at: i) == 10 { line += 1 }
-            return "\(loc.file.raw):\(line)"
+            // A cached line index: the hints list asks this for every row, thousands for a large bibliography.
+            guard let buffer = project.buffer(for: loc.file), loc.range.location <= buffer.storage.length else { return loc.file.raw }
+            return "\(loc.file.raw):\(buffer.line(at: loc.range.location))"
         case .package(let spec): return spec
         case .detached: return ""
         }

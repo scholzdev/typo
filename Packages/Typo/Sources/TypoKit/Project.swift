@@ -349,6 +349,9 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         }
     }
 
+    /// The bibliography files a reference manager fills: the lint gives them no "never cited" hints.
+    var syncedBibliographies: Set<RelPath> { Set([zoteroLink?.target].compactMap { $0 }) }
+
     /// Reruns the lint 600 ms after the last compile or file change; a newer call supersedes a pending one.
     private func scheduleLint() {
         lintTask?.cancel()
@@ -367,15 +370,17 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         func walk(_ nodes: [FileNode]) -> [RelPath] { nodes.flatMap { [$0.id] + walk($0.children ?? []) } }
         let compiler = diagnostics.compactMap { d -> Location? in if case .project(let l) = d.origin { l } else { nil } }
         inflightRequests.append(seq)         // keeps the edits after `seq` in the log until the hints are stored
-        let hints = await Self.lint(sources, existing: Set(walk(files)), compiler: compiler, main: main, lints: lintEnabled, accessibility: accessibilityChecks)
+        let hints = await Self.lint(sources, existing: Set(walk(files)), compiler: compiler, synced: syncedBibliographies, main: main,
+                                    lints: lintEnabled, accessibility: accessibilityChecks)
         inflightRequests.remove(at: inflightRequests.firstIndex(of: seq)!)
         if !Task.isCancelled, lintEnabled || accessibilityChecks { lint = (seq, hints) }
         trimLog()
     }
 
-    @concurrent private static func lint(_ sources: [SearchSource], existing: Set<RelPath>, compiler: [Location], main: RelPath, lints: Bool, accessibility: Bool) async -> [Diagnostic] {
+    @concurrent private static func lint(_ sources: [SearchSource], existing: Set<RelPath>, compiler: [Location], synced: Set<RelPath>, main: RelPath,
+                                         lints: Bool, accessibility: Bool) async -> [Diagnostic] {
         let loaded = sources.compactMap(\.loaded)
-        var hints = lints ? Lint.hints(LabelIndex.build(loaded), sources: loaded, existing: existing, compiler: compiler) : []
+        var hints = lints ? Lint.hints(LabelIndex.build(loaded), sources: loaded, existing: existing, compiler: compiler, synced: synced) : []
         if lints, loaded.contains(where: { $0.text.contains("@preview/") }) {
             hints += PackageUpdates.hints(sources: loaded, index: await TypstRuntime.universePackages(), firstID: hints.count)
         }

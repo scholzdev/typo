@@ -5,15 +5,23 @@ import TypstEngine
 /// Conservative: whatever the scan cannot judge for sure gets no hint.
 public enum Lint {
     /// `sources`: the project's Typst and bibliography texts. `existing`: its files and folders. `compiler`: places
-    /// of the current compiler diagnostics, where no missing-file hint is added.
-    static func hints(_ index: LabelIndex, sources: [(file: RelPath, text: String)], existing: Set<RelPath>, compiler: [Location]) -> [Diagnostic] {
+    /// of the current compiler diagnostics, where no missing-file hint is added. `synced`: bibliography files a
+    /// reference manager fills, which get no "never cited" hints: most of a library is never cited, and the file is
+    /// read-only anyway.
+    static func hints(_ index: LabelIndex, sources: [(file: RelPath, text: String)], existing: Set<RelPath>, compiler: [Location],
+                      synced: Set<RelPath> = []) -> [Diagnostic] {
         let texts = Dictionary(sources.map { ($0.file, $0.text) }, uniquingKeysWith: { a, _ in a })
         let typst = sources.filter { FileKind.isTypst($0.file.raw) }
         let paths = typst.flatMap { pathArguments(in: $0.text, of: $0.file) }
         func matches(_ re: NSRegularExpression) -> Bool { typst.contains { re.firstMatch(in: $0.text, range: NSRange(location: 0, length: ($0.text as NSString).length)) != nil } }
         let dynamic = matches(dynamicLabel)       // names built at run time: nothing can be called unused
         var out: [(LabelSite, String)] = []
-        func place(_ s: LabelSite) -> String { "\(s.file.raw):\(line(of: s.token.location, in: texts[s.file] ?? ""))" }
+        var lines: [RelPath: LineIndex] = [:]
+        func place(_ s: LabelSite) -> String {
+            let index = lines[s.file] ?? LineIndex((texts[s.file] ?? "") as NSString)
+            lines[s.file] = index
+            return "\(s.file.raw):\(index.line(at: s.token.location))"
+        }
 
         if !dynamic {
             for (name, defs) in index.definitions where index.references[name] == nil {
@@ -29,6 +37,7 @@ public enum Lint {
         }
         // Only files a `bibliography(…)` names: other .yml files are data.
         let bibs = Set(paths.filter { $0.function == "bibliography" }.map { $0.target.raw.lowercased() })
+            .subtracting(synced.map { $0.raw.lowercased() })
         if !dynamic, !matches(fullBibliography) {
             for (key, sites) in index.bibKeys where index.references[key] == nil {
                 out += sites.filter { bibs.contains($0.file.raw.lowercased()) }.map { ($0, String(localized: "Bibliography entry “\(key)” is never cited", bundle: .module)) }
@@ -104,12 +113,5 @@ public enum Lint {
         }
         for f in files where docs[f] == nil { docs[f] = [f] }
         return docs
-    }
-
-    static func line(of offset: Int, in text: String) -> Int {
-        let ns = text as NSString
-        var line = 1
-        for i in 0..<min(offset, ns.length) where ns.character(at: i) == 10 { line += 1 }
-        return line
     }
 }

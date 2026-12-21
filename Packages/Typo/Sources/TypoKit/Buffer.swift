@@ -20,6 +20,8 @@ public typealias EditActions = NSTextStorage.EditActions
     public let undoManager = UndoManager()                    // per file, survives file switches
     var savedSeq: Seq                                         // seq of the text last written to disk
     var lastSeq: Seq                                          // seq of the latest edit to this file
+    /// See `line(at:)`.
+    var lineIndexCache: (seq: Seq, index: LineIndex)?
     public var isDirty: Bool { lastSeq != savedSeq }
     /// Encoding and line ending the file had on disk; the text here is always LF (see TextFile.swift).
     var fileFormat = FileFormat()
@@ -83,6 +85,8 @@ public typealias EditActions = NSTextStorage.EditActions
         var want: [Int: CGFloat] = [:]
         for l in colorLiterals { want[NSMaxRange(l.range) - 1, default: 0] += Self.swatchGap }
         for h in inlayHints { want[h.offset - 1, default: 0] += InlayHints.gap(h.label) }
+        storage.beginEditing()          // one edit, not one per changed character (see syncWrapIndent)
+        defer { storage.endEditing() }
         var have: [Int: CGFloat] = [:]
         storage.enumerateAttribute(.kern, in: NSRange(location: 0, length: storage.length)) { v, r, _ in
             guard let k = (v as? NSNumber).map({ CGFloat($0.doubleValue) }) else { return }

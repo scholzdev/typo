@@ -92,6 +92,11 @@ extension Buffer {
         let char = ("0" as NSString).size(withAttributes: [.font: Highlighter.baseFont]).width
         guard char > 0 else { return }
         let tab = Double(indentSettings.tabWidth), interval = CGFloat(indentSettings.tabWidth) * char   // same stops as the text view's default style
+        // One edit for all lines: unbatched, every line's style change reprocesses the storage, which takes seconds
+        // in a file with tens of thousands of lines.
+        storage.beginEditing()
+        defer { storage.endEditing() }
+        var styles: [CGFloat: NSParagraphStyle] = [:]          // lines with the same indent share one style
         var start = 0
         while start < text.length {
             let line = text.lineRange(for: NSRange(location: start, length: 0))
@@ -102,10 +107,14 @@ extension Buffer {
             if want == 0 {
                 if have != nil || effective != line { storage.removeAttribute(.paragraphStyle, range: line) }
             } else if have?.headIndent != want || have?.defaultTabInterval != interval || effective != line {
-                let style = NSMutableParagraphStyle()
-                style.headIndent = want
-                style.tabStops = []
-                style.defaultTabInterval = interval
+                let style = styles[want] ?? {
+                    let s = NSMutableParagraphStyle()
+                    s.headIndent = want
+                    s.tabStops = []
+                    s.defaultTabInterval = interval
+                    styles[want] = s
+                    return s
+                }()
                 storage.addAttribute(.paragraphStyle, value: style, range: line)
             }
         }
