@@ -45,6 +45,10 @@ targets:
       - target: typo-mcp
         copy:
           destination: executables
+      # The older Typst versions of Settings > Components, loaded on demand (TypstEngine/EngineVersions.swift).
+      - framework: bridge/build/typst-0.15.0.dylib
+        embed: true
+        link: false
       - package: Sparkle
       - package: SwiftTerm
     entitlements:

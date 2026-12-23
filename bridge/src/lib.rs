@@ -991,6 +991,12 @@ pub unsafe extern "C" fn tb_snapshot_free(s: *mut TbSnapshot) {
     }
 }
 
+/// The version of Typst this library was built with.
+#[unsafe(no_mangle)]
+pub extern "C" fn tb_typst_version() -> TbBytes {
+    to_bytes(PackageVersion::compiler().to_string().into_bytes())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_bytes_free(b: TbBytes) {
     if !b.ptr.is_null() {
@@ -2366,6 +2372,7 @@ pub unsafe extern "C" fn tb_syntax_bindings(text: TbStr) -> TbBytes {
     to_bytes(serde_json::to_vec(&b.out).unwrap_or_default())
 }
 
+#[cfg(not(feature = "no-format"))]
 #[derive(Serialize)]
 struct Formatted {
     start: u32,
@@ -2374,6 +2381,7 @@ struct Formatted {
 }
 
 /// typstyle's options, see the header.
+#[cfg(not(feature = "no-format"))]
 #[repr(C)]
 pub struct TbFormatStyle {
     width: u32,
@@ -2386,6 +2394,7 @@ pub struct TbFormatStyle {
 
 /// Formats the whole text or the nodes covering a UTF-16 range with typstyle; JSON `Formatted` (the replaced
 /// UTF-16 range and its new text). Empty on syntax errors or other failure. Thread-safe, no world.
+#[cfg(not(feature = "no-format"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_format(text: TbStr, start16: u32, end16: u32, whole: bool, style: TbFormatStyle) -> TbBytes {
     let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };

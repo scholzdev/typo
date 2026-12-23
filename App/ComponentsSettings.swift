@@ -9,7 +9,7 @@ import TypoMCP
 
 /// One row of the pane. Adding a row is adding an item in `ComponentsLoader.load`.
 struct ComponentItem: Identifiable {
-    enum Action: Hashable { case showInFinder, refreshIndex, rebuildFontIndex, managePackages }
+    enum Action: Hashable { case showInFinder, refreshIndex, rebuildFontIndex, managePackages, chooseTypst }
     let id: String
     var title: String
     var symbol: String
@@ -45,7 +45,8 @@ enum ComponentsLoader {
         return [
             ComponentSection(title: String(localized: "Typesetting Engine"), items: [
                 ComponentItem(id: "typst", title: "Typst \(EngineVersions.typst)", symbol: "doc.text", status: String(localized: "Built into Typo"),
-                              caption: String(localized: "The compiler ships with the app and updates with it.")),
+                              caption: String(localized: "The compiler ships with the app. An older version keeps the layout of a document that a newer one would change."),
+                              actions: [.chooseTypst]),
                 ComponentItem(id: "typstyle", title: "typstyle \(EngineVersions.typstyle)", symbol: "text.alignleft", status: String(localized: "Built in"),
                               caption: String(localized: "The code formatter.")),
             ]),
@@ -88,6 +89,7 @@ struct ComponentsSettings: View {
     @State private var busy = false
     @State private var indexMessage: String?
     @State private var confirmRebuild = false
+    @AppStorage(EngineVersions.choiceKey) private var chosenTypst: String?
 
     var body: some View {
         Form {
@@ -132,6 +134,19 @@ struct ComponentsSettings: View {
 
     @ViewBuilder private func button(_ action: ComponentItem.Action, _ item: ComponentItem) -> some View {
         switch action {
+        case .chooseTypst:
+            let choice = chosenTypst.flatMap { EngineVersions.available.contains($0) ? $0 : nil } ?? EngineVersions.linkedTypst
+            VStack(alignment: .trailing, spacing: 6) {
+                // The newest version is stored as no choice, so that it moves on with the next Typo.
+                Picker("Typst Version", selection: Binding { choice } set: { chosenTypst = $0 == EngineVersions.linkedTypst ? nil : $0 }) {
+                    ForEach(EngineVersions.available, id: \.self) { Text(verbatim: $0) }
+                }
+                .labelsHidden().fixedSize()
+                if choice != EngineVersions.typst {
+                    Text("Applies after Typo restarts.").font(.caption).foregroundStyle(.secondary)
+                    Button("Restart Typo") { restartTypo() }
+                }
+            }
         case .showInFinder:
             Button("Show in Finder") {
                 // Select the item when it exists, else open its parent so the button never does nothing.

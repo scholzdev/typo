@@ -11,7 +11,11 @@ public final class TypstRuntime: @unchecked Sendable {   // handle immutable; Tb
     }
 
     /// The font index cache; deleting it makes the next launch rebuild it.
-    public static var defaultIndexURL: URL { URL.cachesDirectory.appending(path: "typst/font-index.json") }
+    /// An older Typst has its own, because the entries are Typst's own type.
+    public static var defaultIndexURL: URL {
+        let version = EngineVersions.typst
+        return URL.cachesDirectory.appending(path: "typst/font-index\(version == EngineVersions.linkedTypst ? "" : "-\(version)").json")
+    }
     // Not Caches: the system may purge Caches, and offline compiles need the packages.
     public static var packageDirectory: URL { defaultPackageDir }
     static var defaultPackageDir: URL {

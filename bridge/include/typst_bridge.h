@@ -3,9 +3,13 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include <dlfcn.h>
 
 typedef struct { const uint8_t *ptr; size_t len; } TbStr;   // borrowed UTF-8, not NUL-terminated
 typedef struct { uint8_t *ptr; size_t len; } TbBytes;       // Rust-owned; release with tb_bytes_free
+
+// The Typst version of the library, "0.15.1".
+TbBytes tb_typst_version(void);
 
 typedef struct TbRuntime  TbRuntime;
 typedef struct TbWorld    TbWorld;
@@ -214,4 +218,44 @@ TbBibEntry  tb_bib_entry(const TbBib *, uint32_t index);
 void        tb_bib_free(TbBib *);
 // Every field of hayagriva YAML's entries as JSON: {"entries": [{"key", "fields": {…}}], "error"}. Thread-safe.
 TbBytes     tb_hayagriva_fields(TbStr text);
+
+// The engine in use. Typo links one Typst and can load another one from a library with the same functions, so Swift
+// calls them through this table. tb_format is left out: the formatter is always the linked one, and so is the
+// tb_bytes_free that goes with it. The table must name every other function above.
+#define TB_FUNCTIONS(X) \
+    X(tb_typst_version) X(tb_runtime_new) X(tb_runtime_free) X(tb_runtime_set_package_index) \
+    X(tb_runtime_templates) X(tb_runtime_fetch_package) X(tb_runtime_set_packages_dir) X(tb_world_new) \
+    X(tb_world_set_project_fonts) X(tb_world_set_main) X(tb_world_set_text) X(tb_world_edit) X(tb_world_compile) \
+    X(tb_world_free) X(tb_world_relocate_overlay) X(tb_world_remove_overlay) X(tb_world_text) \
+    X(tb_snapshot_page_count) X(tb_snapshot_page) X(tb_snapshot_diagnostic_count) X(tb_snapshot_diagnostic) \
+    X(tb_snapshot_word_count) X(tb_text_word_count) X(tb_snapshot_render) X(tb_snapshot_pdf) \
+    X(tb_snapshot_export_pdf) X(tb_snapshot_svg) X(tb_snapshot_section_words) X(tb_snapshot_free) \
+    X(tb_bytes_free) X(tb_syntax_new) X(tb_syntax_free) X(tb_syntax_edit) X(tb_syntax_set_text) \
+    X(tb_syntax_highlight) X(tb_syntax_prose) X(tb_syntax_enclosing) X(tb_syntax_args) X(tb_syntax_mode) \
+    X(tb_syntax_bindings) X(tb_world_complete) X(tb_world_complete_text) X(tb_completions_from) \
+    X(tb_completions_count) X(tb_completions_get) X(tb_completions_free) X(tb_world_jump_from_click) \
+    X(tb_jump_kind) X(tb_jump_path) X(tb_jump_offset16) X(tb_jump_url) X(tb_jump_position) X(tb_jump_free) \
+    X(tb_world_jump_from_cursor) X(tb_world_equation_image) X(tb_world_hover) X(tb_hover_kind) X(tb_hover_text) \
+    X(tb_hover_range) X(tb_hover_free) X(tb_world_definition) X(tb_definition_kind) X(tb_definition_path) \
+    X(tb_definition_range16) X(tb_definition_name) X(tb_definition_docs) X(tb_definition_url) \
+    X(tb_definition_signature) X(tb_world_signature_help) X(tb_definition_free) X(tb_syntax_table_at) \
+    X(tb_table_unsupported) X(tb_table_range) X(tb_table_callee) X(tb_table_arg_count) X(tb_table_arg) \
+    X(tb_table_arg_item_count) X(tb_table_arg_item) X(tb_table_has_header) X(tb_table_header_arg_count) \
+    X(tb_table_header_arg) X(tb_table_cell_count) X(tb_table_cell) X(tb_table_free) X(tb_snapshot_outline_count) \
+    X(tb_snapshot_outline) X(tb_symbol_count) X(tb_symbol) X(tb_bibliography) X(tb_bib_error) X(tb_bib_count) \
+    X(tb_bib_entry) X(tb_bib_free) X(tb_hayagriva_fields)
+#define TB_FIELD(f) __typeof__(&f) f;
+#define TB_LINKED(f) .f = &f,
+#define TB_LOAD(f) if (!(e.f = (__typeof__(&f))dlsym(library, #f))) return false;
+typedef struct { TB_FUNCTIONS(TB_FIELD) } TbEngine;
+static inline TbEngine tb_engine_linked(void) { return (TbEngine){ TB_FUNCTIONS(TB_LINKED) }; }
+// Fills `out` from the library at `path`; false, with `out` unchanged, if it is missing or lacks a function.
+static inline bool tb_engine_load(const char *path, TbEngine *out) {
+    void *library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    if (!library) return false;
+    TbEngine e;
+    TB_FUNCTIONS(TB_LOAD)
+    *out = e;
+    return true;
+}
 #endif

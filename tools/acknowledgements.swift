@@ -7,11 +7,11 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-func cargoMetadata() -> [String: Any] {
+func cargoMetadata(_ manifest: String) -> [String: Any] {
     for extra in [["--offline"], []] {   // offline first; the registry cache is normally present after a bridge build
         let p = Process(), out = Pipe()
         p.executableURL = URL(filePath: "/usr/bin/env")
-        p.arguments = ["cargo", "metadata", "--format-version", "1", "--locked"] + extra + ["--manifest-path", "bridge/Cargo.toml"]
+        p.arguments = ["cargo", "metadata", "--format-version", "1", "--locked"] + extra + ["--manifest-path", manifest]
         p.standardOutput = out; p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { continue }
         let data = out.fileHandleForReading.readDataToEndOfFile()
@@ -21,10 +21,15 @@ func cargoMetadata() -> [String: Any] {
     fail("cargo metadata failed")
 }
 
-let meta = cargoMetadata()
-guard let all = meta["packages"] as? [[String: Any]] else { fail("no packages in metadata") }
-// `packages` holds only the resolved graph; the bridge's own crate is not a dependency to credit.
-let deps = all.filter { ($0["name"] as? String) != "typst-bridge" }
+// The current Typst first, then the older versions the app carries: a crate both use is listed once.
+let older = ((try? FileManager.default.contentsOfDirectory(atPath: "bridge")) ?? []).filter { $0.hasPrefix("typst-") }.sorted()
+var listed = Set<String>()
+let all = (["Cargo.toml"] + older.map { "\($0)/Cargo.toml" }).flatMap { manifest in
+    guard let packages = cargoMetadata("bridge/\(manifest)")["packages"] as? [[String: Any]] else { fail("no packages in metadata") }
+    return packages.filter { listed.insert("\($0["name"] as! String) \($0["version"] as! String)").inserted }
+}
+// `packages` holds only the resolved graph; the bridge's own crates are not dependencies to credit.
+let deps = all.filter { !($0["name"] as! String).hasPrefix("typst-bridge") }
     .sorted { ($0["name"] as! String, $0["version"] as! String) < ($1["name"] as! String, $1["version"] as! String) }
 
 func crateDir(_ name: String) -> URL {

@@ -21,7 +21,7 @@ You need macOS 27, Xcode 27, a Rust toolchain (`rustup`) and [XcodeGen](https://
 ./build.sh --debug --open
 ```
 
-The first build compiles the Typst engine in `bridge/`, which takes a few minutes. Later builds skip it unless its Rust code changed. To work in Xcode, run `./build.sh` once and open `Typo.xcodeproj`. Xcode asks once whether to trust the build plugin of SwiftTerm, the terminal package. The project file is generated from `project.yml`: change `project.yml`, never the `.xcodeproj`, and run `xcodegen generate` after you add or remove files.
+The first build compiles the Typst engine in `bridge/`, which takes a few minutes. Later builds skip it unless its Rust code changed. It is built twice, once for each Typst version in the app. To work in Xcode, run `./build.sh` once and open `Typo.xcodeproj`. Xcode asks once whether to trust the build plugin of SwiftTerm, the terminal package. The project file is generated from `project.yml`: change `project.yml`, never the `.xcodeproj`, and run `xcodegen generate` after you add or remove files.
 
 ## Where things are
 
@@ -30,7 +30,7 @@ The first build compiles the Typst engine in `bridge/`, which takes a few minute
   - `TypstEngine`: the Swift side of the Rust bridge.
   - `TypoKit`: editing, projects, completion, formatting, Git, export.
   - `TypoAssistant`, `TypoACP`, `TypoMCP`: the assistant, agents and the MCP server.
-- `bridge/`: the Typst engine as a Rust library.
+- `bridge/`: the Typst engine as a Rust library. `bridge/typst-0.15.0/` builds the same source with the older Typst that users can choose.
 - `Workflows/`: the built-in assistant workflows (`/check`, `/submit`, …) as Markdown.
 - `docs/`: the website.
 

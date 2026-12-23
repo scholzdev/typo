@@ -150,10 +150,22 @@ import TypoTestSupport
 }
 
 struct EngineVersionsTests {
+    private static let bridge = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../bridge").standardized
+
     @Test func matchBridgeManifest() throws {
-        let manifest = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../bridge/Cargo.toml")
+        let manifest = Self.bridge.appending(path: "Cargo.toml")
         let text = try String(contentsOf: manifest, encoding: .utf8)
-        #expect(text.contains("\ntypst = \"\(EngineVersions.typst)\""))
+        #expect(text.contains("\ntypst = \"\(EngineVersions.linkedTypst)\""))
         #expect(text.contains("\ntypstyle-core = \"\(EngineVersions.typstyle)\""))
+    }
+
+    /// An older version Typo offers must have every function the app calls, or Typo would fall back to the linked one.
+    @Test func olderVersionsLoad() throws {
+        let folders = try FileManager.default.contentsOfDirectory(atPath: Self.bridge.path).filter { $0.hasPrefix("typst-") }
+        #expect(!folders.isEmpty)
+        for name in folders {
+            #expect(Bridge.typstVersion(ofLibrary: Self.bridge.appending(path: "build/\(name).dylib").path) == String(name.dropFirst("typst-".count)))
+        }
+        #expect(Bridge.typstVersion(ofLibrary: "/nowhere/typst-0.1.dylib") == nil)
     }
 }

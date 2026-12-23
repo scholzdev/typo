@@ -2429,6 +2429,16 @@
         }
       }
     },
+    "Applies after Typo restarts." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt nach einem Neustart von Typo."
+          }
+        }
+      }
+    },
     "Applies changes right away" : {
       "localizations" : {
         "de" : {
@@ -9849,6 +9859,16 @@
         }
       }
     },
+    "The compiler ships with the app. An older version keeps the layout of a document that a newer one would change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Compiler ist Teil der App. Mit einer älteren Version behält ein Dokument seinen Satz, wenn eine neuere ihn ändern würde."
+          }
+        }
+      }
+    },
     "The shell has ended." : {
       "localizations" : {
         "de" : {
@@ -9875,6 +9895,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Version von Typo enthält den typo-Befehl nicht."
+          }
+        }
+      }
+    },
+    "Typst Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typst-Version"
           }
         }
       }
@@ -16109,16 +16139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die folgenden Farben gehören zur Variante „%@“; oben das Erscheinungsbild wechseln, um die andere zu bearbeiten."
-          }
-        }
-      }
-    },
-    "The compiler ships with the app and updates with it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Compiler ist Teil der App und wird mit ihr aktualisiert."
           }
         }
       }

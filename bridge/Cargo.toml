@@ -6,6 +6,9 @@ edition = "2024"
 [lib]
 crate-type = ["staticlib"]
 
+[features]
+no-format = []    # typst-0.15.0/Cargo.toml: the formatter is always the one of this crate
+
 [dependencies]
 typst = "0.15.1"
 typst-layout = "0.15.1"

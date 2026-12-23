@@ -29,7 +29,7 @@ step() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 
 xcframework=bridge/build/TypstBridge.xcframework
 stamp=bridge/build/inputs.sha256
-bridge_sources=(bridge/src bridge/include bridge/Cargo.toml bridge/Cargo.lock bridge/build-xcframework.sh)
+bridge_sources=(bridge/src bridge/include bridge/Cargo.toml bridge/Cargo.lock bridge/typst-0.15.0 bridge/build-xcframework.sh)
 # One hash over the bridge's sources and the Typst version Cargo.lock pins, so a pull or a branch switch that
 # leaves them as they were doesn't rebuild.
 inputs=$(find "${bridge_sources[@]}" -type f ! -name .DS_Store -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)

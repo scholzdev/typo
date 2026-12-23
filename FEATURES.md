@@ -143,7 +143,8 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
   - reset settings.
 - Appearance: theme, font, styles, cursor, light/dark, dimmed split panes.
 - Intelligence: providers, models, keys, permissions.
-- Navigation, Editing (Display, Completion, Indentation, Files), Snippets, Packages, Source Control, Components.
+- Navigation, Editing (Display, Completion, Indentation, Files), Snippets, Packages, Source Control.
+- Components: what Typo is built from, and the choice between Typst 0.15.1 and 0.15.0 (applies after a restart).
 - Shortcuts like in Xcode:
   - shortcut sets (Default, duplicate, rename and delete your own sets);
   - "Adapt to current keyboard";

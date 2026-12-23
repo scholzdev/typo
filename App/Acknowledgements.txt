@@ -272,21 +272,37 @@ toml_write 0.1.2 — MIT OR Apache-2.0
 ttf-parser 0.25.1 — MIT OR Apache-2.0
 two-face 0.4.5 — MIT OR Apache-2.0
 typed-arena 2.0.2 — MIT
+typst 0.15.0 — Apache-2.0
 typst 0.15.1 — Apache-2.0
+typst-assets 0.15.0 — Apache-2.0
 typst-assets 0.15.1 — Apache-2.0
+typst-eval 0.15.0 — Apache-2.0
 typst-eval 0.15.1 — Apache-2.0
+typst-html 0.15.0 — Apache-2.0
 typst-html 0.15.1 — Apache-2.0
+typst-ide 0.15.0 — Apache-2.0
 typst-ide 0.15.1 — Apache-2.0
+typst-kit 0.15.0 — Apache-2.0
 typst-kit 0.15.1 — Apache-2.0
+typst-layout 0.15.0 — Apache-2.0
 typst-layout 0.15.1 — Apache-2.0
+typst-library 0.15.0 — Apache-2.0
 typst-library 0.15.1 — Apache-2.0
+typst-macros 0.15.0 — Apache-2.0
 typst-macros 0.15.1 — Apache-2.0
+typst-pdf 0.15.0 — Apache-2.0
 typst-pdf 0.15.1 — Apache-2.0
+typst-realize 0.15.0 — Apache-2.0
 typst-realize 0.15.1 — Apache-2.0
+typst-render 0.15.0 — Apache-2.0
 typst-render 0.15.1 — Apache-2.0
+typst-svg 0.15.0 — Apache-2.0
 typst-svg 0.15.1 — Apache-2.0
+typst-syntax 0.15.0 — Apache-2.0
 typst-syntax 0.15.1 — Apache-2.0
+typst-timing 0.15.0 — Apache-2.0
 typst-timing 0.15.1 — Apache-2.0
+typst-utils 0.15.0 — Apache-2.0
 typst-utils 0.15.1 — Apache-2.0
 typstyle-core 0.15.3 — Apache-2.0
 unic-langid 0.9.6 — MIT OR Apache-2.0

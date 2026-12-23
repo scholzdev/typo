@@ -244,18 +244,19 @@ private struct AppLanguageSection: View {
                 HStack {
                     Text("The new language applies after Typo restarts.").font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Restart Typo") { Self.restart() }
+                    Button("Restart Typo") { restartTypo() }
                 }
             }
         }
     }
+}
 
-    /// Opens a second instance that waits for this one to quit, so the relaunch survives unsaved-changes prompts.
-    private static func restart() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; open \"$0\"", Bundle.main.bundlePath]
-        try? p.run()
-        NSApp.terminate(nil)
-    }
+/// Opens a second instance that waits for this one to quit, so the relaunch survives unsaved-changes prompts.
+@MainActor func restartTypo() {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/bin/sh")
+    p.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; open \"$0\"", Bundle.main.bundlePath]
+    try? p.run()
+    NSApp.terminate(nil)
+    if p.isRunning { p.terminate() }    // still here: the user canceled, and a later quit must not reopen Typo
 }

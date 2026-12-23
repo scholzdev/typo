@@ -16,8 +16,8 @@ import TypoTestSupport
     @Test func catalogFromRealIndex() async throws {
         let rt = try await TestEnv.runtime(packageIndex: try fixture())
         let list = await rt.templates()
-        // 912 = distinct names with a `template` object and compiler <= 0.15.1, computed with `python3 -I` over the fixture.
-        #expect(list.count == 912)
+        // Distinct names with a `template` object and compiler <= 0.15.1 (<= 0.15.0: 911), computed with `python3 -I` over the fixture.
+        #expect(list.count == (EngineVersions.typst == "0.15.0" ? 911 : 912))
         #expect(list.map(\.name) == list.map(\.name).sorted())
         let ieee = try #require(list.first { $0.name == "charged-ieee" })
         #expect(ieee.version == "0.1.4")   // highest compatible version in the fixture
