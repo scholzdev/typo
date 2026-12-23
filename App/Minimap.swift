@@ -136,6 +136,9 @@ final class MinimapView: NSView {
     @objc private func updateBand() {
         guard !isHidden, let tv = textView, let scroll, let tlm = tv.textLayoutManager, let tcs = tv.textContentStorage,
               !model.lines.isEmpty else { return }
+        // Until `rebuild` is done the model is the previous file's, and right after the swap TextKit can loop forever
+        // when asked for a position below a text shorter than the pane.
+        guard tcs.textStorage === builtStorage else { return }
         let origin = tv.textContainerOrigin
         func line(atY y: CGFloat) -> Double? {
             guard let f = tlm.textLayoutFragment(for: CGPoint(x: 0, y: y - origin.y)) else { return nil }
