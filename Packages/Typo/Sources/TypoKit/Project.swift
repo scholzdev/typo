@@ -362,7 +362,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     }
 
     /// The bibliography files a reference manager fills: the lint gives them no "never cited" hints.
-    var syncedBibliographies: Set<RelPath> { Set([zoteroLink?.target].compactMap { $0 }) }
+    var syncedBibliographies: Set<RelPath> { Set([zoteroLink?.target, bookendsLink?.target].compactMap { $0 }) }
 
     /// Reruns the lint 600 ms after the last compile or file change; a newer call supersedes a pending one.
     private func scheduleLint() {

@@ -228,6 +228,7 @@ private func parse(_ items: [BookendsItem], _ format: BookendsFormat) -> BibFile
         let (p, root) = try await TestEnv.project(files: ["main.typ": "= Hi\n", "refs.bib": "@misc{old, title = {Old}}\n"])
         defer { p.disconnectBookends() }
         p.bookendsLink = BookendsLink(library: "L.bdb", group: nil, target: rel("refs.bib"))
+        #expect(p.syncedBibliographies == [rel("refs.bib")])
         let stub = BookendsStub([article])
         stub.failure = "notRunning"
         await p.syncBookends(transport: stub.transport)
