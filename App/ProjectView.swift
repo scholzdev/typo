@@ -98,6 +98,7 @@ struct ProjectView: View {
         .onDisappear {
             files.stopWatching()
             assistant.closeAgents()
+            layout.bottom.terminal.close()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in files.filesChanged() }
         .focusedSceneValue(\.files, files)
@@ -236,6 +237,10 @@ struct EditorPane: View {
             }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { layout.bottom.available = $0 }
+        .onChange(of: layout.bottom.showsTerminal) { _, shown in
+            // The keyboard goes back to the text when the terminal it was in is gone.
+            if !shown, let text = layout.firstText { text.window?.makeFirstResponder(text) }
+        }
         .onChange(of: project.selectedFile) { old, new in layout.firstFileChanged(from: old, to: new); sidebar.quickLook = nil }
         .onChange(of: project.selectedBuffer, initial: true) { _, b in
             guard let b else { return }

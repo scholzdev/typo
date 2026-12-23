@@ -121,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        let running = TerminalSession.runningPrograms
+        guard running.isEmpty || confirm("Quit Typo?", "Still running in the terminal and will be stopped: \(running.formatted(.list(type: .and)))", ok: "Quit") else { return .terminateCancel }
         let projects = OpenProjects.shared.projects.filter(\.hasUnsavedChanges)
         guard !projects.isEmpty else { return .terminateNow }
         Task {

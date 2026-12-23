@@ -21,7 +21,7 @@ You need macOS 27, Xcode 27, a Rust toolchain (`rustup`) and [XcodeGen](https://
 ./build.sh --debug --open
 ```
 
-The first build compiles the Typst engine in `bridge/`, which takes a few minutes. Later builds skip it unless its Rust code changed. To work in Xcode, run `./build.sh` once and open `Typo.xcodeproj`. The project file is generated from `project.yml`: change `project.yml`, never the `.xcodeproj`, and run `xcodegen generate` after you add or remove files.
+The first build compiles the Typst engine in `bridge/`, which takes a few minutes. Later builds skip it unless its Rust code changed. To work in Xcode, run `./build.sh` once and open `Typo.xcodeproj`. Xcode asks once whether to trust the build plugin of SwiftTerm, the terminal package. The project file is generated from `project.yml`: change `project.yml`, never the `.xcodeproj`, and run `xcodegen generate` after you add or remove files.
 
 ## Where things are
 

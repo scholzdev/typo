@@ -68,7 +68,8 @@ mkdir -p build
 for d in "$derived"/Build/Products/*/include; do
     [[ -f $d/module.modulemap ]] && cp bridge/include/typst_bridge.h "$d/"
 done
-if ! xcodebuild -project Typo.xcodeproj -scheme Typo -configuration "$config" -derivedDataPath "$derived" build >"$log" 2>&1; then
+# SwiftTerm's build plugin writes its version info; Xcode asks once to trust it, the command line has to be told.
+if ! xcodebuild -project Typo.xcodeproj -scheme Typo -configuration "$config" -derivedDataPath "$derived" -skipPackagePluginValidation build >"$log" 2>&1; then
     grep -E "error:|BUILD FAILED" "$log" | head -20 >&2
     echo "Build failed. Full log: $log" >&2
     exit 1

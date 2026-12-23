@@ -39,7 +39,7 @@ extension FocusedValues {
     /// The entry selected in each bibliography form, by key, so leaving the form (the source, another file) keeps it.
     @ObservationIgnored var bibSelection: [RelPath: String] = [:]
 
-    /// The Issues / Compile Log area under the editor (⇧⌘Y).
+    /// The issues and the terminal under the editor (⇧⌘Y).
     let bottom = BottomAreaModel()
 
     /// Focus Mode: no sidebar, preview or second pane; the text sits in a centered column.

@@ -3205,6 +3205,16 @@
         }
       }
     },
+    "Close this window?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Fenster schließen?"
+          }
+        }
+      }
+    },
     "Collapse repeated spaces in prose" : {
       "localizations" : {
         "de" : {
@@ -9729,6 +9739,16 @@
         }
       }
     },
+    "New Shell" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Shell"
+          }
+        }
+      }
+    },
     "One sentence per line" : {
       "localizations" : {
         "de" : {
@@ -9769,12 +9789,72 @@
         }
       }
     },
+    "Opens a terminal in the project folder under the editor, or hides it. What runs in it goes on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet unter dem Editor ein Terminal im Projektordner oder blendet es aus. Was darin läuft, läuft weiter."
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        }
+      }
+    },
+    "Quit Typo?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typo beenden?"
+          }
+        }
+      }
+    },
     "Sort imported names" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importierte Namen sortieren"
+          }
+        }
+      }
+    },
+    "Still running in the terminal and will be stopped: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft noch im Terminal und wird beendet: %@"
+          }
+        }
+      }
+    },
+    "Terminal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        }
+      }
+    },
+    "The shell has ended." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Shell wurde beendet."
           }
         }
       }

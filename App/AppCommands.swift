@@ -238,6 +238,12 @@ struct AppCommand: Identifiable {
                         isEnabled: layout != nil, isOn: layout?.visiblePanels.contains(.inspector) ?? false) { layout?.toggle(.inspector) },
              AppCommand(menu: "View", title: "Bottom Area", systemImage: "rectangle.bottomthird.inset.filled", shortcut: KeyboardShortcut("y", modifiers: [.command, .shift]),
                         isEnabled: layout != nil, isOn: layout?.bottom.isShown ?? false) { layout?.bottom.isShown.toggle() },
+             AppCommand(menu: "View", title: "Terminal", systemImage: "terminal", shortcut: KeyboardShortcut("y", modifiers: [.command, .option]),
+                        isEnabled: layout != nil && project != nil, isOn: layout?.bottom.showsTerminal ?? false) {
+                guard let bottom = layout?.bottom else { return }
+                bottom.isShown = !bottom.showsTerminal
+                bottom.tab = .terminal
+             },
              AppCommand(menu: "View", title: "Minimap", systemImage: "sidebar.right", isOn: MinimapSetting.shared.isOn) { MinimapSetting.shared.isOn.toggle() },
              AppCommand(menu: "View", title: "Vim Mode", systemImage: "keyboard", isOn: defaults.bool(forKey: SettingsKey.vimMode)) {
                 defaults.set(!defaults.bool(forKey: SettingsKey.vimMode), forKey: SettingsKey.vimMode)
@@ -361,6 +367,7 @@ struct AppCommand: Identifiable {
         "View/Command Palette…": "Opens the library on its commands to search and run any menu command.",
         "View/Focus Mode": "Hides the sidebar, preview and second pane and centers the text.",
         "View/Split Editor": "Shows a second editor pane next to the first, with its own tabs.",
+        "View/Terminal": "Opens a terminal in the project folder under the editor, or hides it. What runs in it goes on.",
         "View/Minimap": "Shows a scaled-down overview of the whole file at the editor's right edge; click or drag it to scroll.",
         "View/Bigger Text":"Increases the editor's font size by one point.",
         "View/Smaller Text": "Decreases the editor's font size by one point.",

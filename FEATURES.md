@@ -12,7 +12,7 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
 - Editor tabs like Xcode: equal-width tabs, close button on hover, pinning. The tab bar appears only from two tabs.
 - Jump bar with colored icons and menus.
 - Inspector as a right column (File, Selection, …). It shows the figure, table, color, label or function call under the caret.
-- Bottom bar with Issues only, no compile log.
+- Bottom area with Issues and a terminal in the project folder (one per window), no compile log.
 - Split editor and focus mode.
 
 ## Editor

@@ -156,12 +156,16 @@ public final class ACPProcess: Sendable {
     static let marker = "__TYPO_PATH__"
     private static let cachedPATH = Mutex<String?>(nil)
 
+    /// The user's login shell.
+    public static var userShell: String {
+        ProcessInfo.processInfo.environment["SHELL"] ?? getpwuid(getuid()).map { String(cString: $0.pointee.pw_shell) } ?? "/bin/zsh"
+    }
+
     /// The user's PATH, from their login shell once: an app opened from the Finder has only /usr/bin:/bin:/usr/sbin:/sbin,
     /// and npx lives wherever nvm or Homebrew put it. Slow; never call it on the main actor.
     public static func userPATH() -> String {
         if let p = cachedPATH.withLock({ $0 }) { return p }
-        let shell = ProcessInfo.processInfo.environment["SHELL"] ?? getpwuid(getuid()).map { String(cString: $0.pointee.pw_shell) } ?? "/bin/zsh"
-        let path = loginPATH(shell: shell, arguments: ["-lic", "printf '\\n\(marker)%s\\n' \"$PATH\""])
+        let path = loginPATH(shell: userShell, arguments: ["-lic", "printf '\\n\(marker)%s\\n' \"$PATH\""])
             ?? (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin") + ":/opt/homebrew/bin:/usr/local/bin"
         cachedPATH.withLock { $0 = path }
         return path

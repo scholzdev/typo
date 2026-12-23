@@ -61,7 +61,7 @@
         <main class="guide-main" id="main">
       <h1>Typo 0.2 Release Notes</h1>
 
-      <p class="lead">Bookends sync, projects with documents in subfolders, a terminal command and a calmer editor.</p>
+      <p class="lead">A built-in terminal, Bookends sync, projects with documents in subfolders and a calmer editor.</p>
 
       <h2 id="overview">Overview</h2>
       <p>Typo 0.2 includes Typst 0.15.1 and typstyle 0.15.3. It runs on macOS 27 or later on a Mac with Apple silicon.</p>
@@ -126,8 +126,13 @@
       <h3 id="window">Window and Layout</h3>
       <h4>New Features</h4>
       <ul>
+        <li>View › Terminal (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>Y</kbd>) opens a terminal under the editor. It runs your shell in the project folder, so tools such as <code>typst</code>, <code>git</code> or your own scripts work next to the document. When a tool changes an open file, Typo reloads it.</li>
         <li>The preview has a tab bar like the editor’s, with the zoom, page and preview controls at its end.</li>
         <li>When the window gets narrow, the inspector, the navigator and the preview collapse one after another, so the editor keeps its width. They come back when the window widens.</li>
+      </ul>
+      <h4>Known Issues</h4>
+      <ul>
+        <li><p>Shortcuts from the Format menu, such as <kbd>⌘</kbd><kbd>/</kbd>, still change the document while the terminal has the keyboard.</p><p class="workaround"><strong>Workaround:</strong> None.</p></li>
       </ul>
 
       <h3 id="export">Export and Printing</h3>

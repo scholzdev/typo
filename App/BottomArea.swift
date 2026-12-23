@@ -6,8 +6,14 @@ extension SettingsKey {
     static let bottomAreaHeight = "bottomAreaHeight"
 }
 
-/// Xcode's debug area: visibility and height (persisted).
+/// Xcode's debug area: visibility and height (persisted), and the terminal.
 @MainActor @Observable final class BottomAreaModel {
+    enum Tab { case issues, terminal }
+    /// Not persisted: a new window should not start a shell on its own.
+    var tab = Tab.issues
+    let terminal = TerminalSession()
+    var showsTerminal: Bool { isShown && tab == .terminal }
+
     var isShown = UserDefaults.standard.object(forKey: SettingsKey.bottomAreaShown) as? Bool ?? false {
         didSet { UserDefaults.standard.set(isShown, forKey: SettingsKey.bottomAreaShown) }
     }
@@ -19,7 +25,7 @@ extension SettingsKey {
     func persistHeight() { UserDefaults.standard.set(height, forKey: SettingsKey.bottomAreaHeight) }
 }
 
-/// The issues list under the debug bar; the top edge drags to resize.
+/// The issues list or the terminal under the debug bar; the top edge drags to resize.
 struct BottomArea: View {
     let project: Project
     let model: BottomAreaModel
@@ -30,7 +36,14 @@ struct BottomArea: View {
         VStack(spacing: 0) {
             Divider()
                 .overlay { Color.clear.frame(height: 8).contentShape(Rectangle()).pointerStyle(.rowResize).gesture(resize) }
-            issues
+            switch model.tab {
+            case .issues: issues
+            case .terminal:
+                TerminalPane(session: model.terminal)
+                    .background(Color(nsColor: Highlighter.style.colors.background))
+                    .onAppear { model.terminal.start(in: project.rootURL) }
+            }
+            footer
         }
         .frame(height: model.clamped)
         .background(Color(nsColor: .textBackgroundColor))
@@ -49,27 +62,44 @@ struct BottomArea: View {
 
     private var issues: some View {
         let all = project.diagnostics.filter { issueFilter.isEmpty || $0.message.localizedStandardContains(issueFilter) }
-        return VStack(spacing: 0) {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    if all.isEmpty { Text("No Issues").foregroundStyle(.secondary) }
-                    ForEach(all) { IssueRow(project: project, diagnostic: $0) }
-                }
-                .padding(8)
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 6) {
+                if all.isEmpty { Text("No Issues").foregroundStyle(.secondary) }
+                ForEach(all) { IssueRow(project: project, diagnostic: $0) }
             }
-            footer(filter: $issueFilter)
+            .padding(8)
         }
     }
 
-    private func footer(filter: Binding<String>) -> some View {
+    private var footer: some View {
         HStack(spacing: 6) {
-            Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
-            TextField("Filter", text: filter).textFieldStyle(.plain).accessibilityLabel("Filter")
+            tab(.issues, "Issues", "exclamationmark.triangle")
+            tab(.terminal, "Terminal", "terminal")
+            switch model.tab {
+            case .issues:
+                Divider().frame(height: 12)
+                Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+                TextField("Filter", text: $issueFilter).textFieldStyle(.plain).accessibilityLabel("Filter")
+            case .terminal:
+                if model.terminal.ended {
+                    Divider().frame(height: 12)
+                    Text("The shell has ended.").foregroundStyle(.secondary)
+                    Button("New Shell") { model.terminal.start(in: project.rootURL) }.buttonStyle(.link)
+                }
+                Spacer()
+            }
         }
         .font(.system(size: 11))
         .padding(.horizontal, 8).frame(height: 24)
         .background(.background.secondary)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    private func tab(_ tab: BottomAreaModel.Tab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        Button(title, systemImage: symbol) { model.tab = tab }
+            .buttonStyle(.borderless)
+            .foregroundStyle(model.tab == tab ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .accessibilityAddTraits(model.tab == tab ? .isSelected : [])
     }
 }
 

@@ -9,6 +9,10 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     majorVersion: 2.6.0
+  # Pinned: its package runs a build plugin, so a new version is a decision.
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.99.6
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -42,6 +46,7 @@ targets:
         copy:
           destination: executables
       - package: Sparkle
+      - package: SwiftTerm
     entitlements:
       path: App/Support/Typo.entitlements
       properties:
