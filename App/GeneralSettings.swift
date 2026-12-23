@@ -161,7 +161,6 @@ struct GeneralSettings: View {
                 Text("Every save writes the previewed document as a PDF beside it, main.typ as main.pdf.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            CommandLineSection()
             Section("Settings Import & Export") {
                 HStack {
                     Spacer()

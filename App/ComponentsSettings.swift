@@ -91,6 +91,7 @@ struct ComponentsSettings: View {
 
     var body: some View {
         Form {
+            CommandLineSection()
             ForEach(sections) { section in
                 Section(section.title) { ForEach(section.items) { row($0) } }
             }

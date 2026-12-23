@@ -32,24 +32,29 @@ enum CommandLineTool {
     }
 }
 
-/// Settings › General: installs the command.
+/// Settings › Components: installs the command. The row looks like the page's others.
 struct CommandLineSection: View {
     @State private var installed = CommandLineTool.isInstalled
     @State private var problem: String?
 
     var body: some View {
         Section("Command Line") {
-            LabeledContent {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "terminal").font(.title2).frame(width: 28).foregroundStyle(.secondary).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("The typo command")
+                    Text("Opens a file or folder from the terminal: typo main.typ or typo . for the current folder. macOS asks for your password once.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let problem { Text(problem).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
+                }
+                Spacer()
                 Button(installed ? "Installed" : "Install\u{2026}") {
                     problem = CommandLineTool.install()
                     installed = CommandLineTool.isInstalled
                 }
                 .disabled(installed)
-            } label: {
-                Text("The typo command")
-                Text("Opens a file or folder from the terminal: typo main.typ or typo . for the current folder. macOS asks for your password once.")
             }
-            if let problem { Text(problem).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
+            .padding(.vertical, 2)
         }
     }
 }
