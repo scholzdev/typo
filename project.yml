@@ -20,6 +20,11 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "27.0"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  configs:
+    # Leaves the paths of the Mac that built it out of a release; the .dSYM keeps them for crash reports.
+    Release:
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_STYLE: debugging
 targets:
   Typo:
     type: application
@@ -114,3 +119,6 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         SKIP_INSTALL: YES    # embedded in Typo.app, never installed on its own
         LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"    # the app's TypstEngine.framework
+      configs:
+        Release:
+          OTHER_LDFLAGS: "$(inherited) -Wl,-S"    # Xcode strips only what it installs, so the linker leaves the paths out
