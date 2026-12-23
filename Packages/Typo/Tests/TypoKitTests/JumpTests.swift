@@ -53,19 +53,8 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
         return (p, m, k)
     }
 
-    /// typst-ide jumps at the granularity of a Text leaf, and a leaf runs from one markup break to the next
-    /// ("First paragraph with ..." is one leaf), so the leaf is the unit that must round-trip.
-    static func leaf(in text: String, at offset: Int) -> NSRange {
-        let ns = text as NSString
-        let isBreak: (Int) -> Bool = { ["\n", "*", "_", "#", "[", "]", "=", "$"].contains(ns.substring(with: NSRange(location: $0, length: 1))) }
-        var a = offset, b = offset
-        while a > 0, !isBreak(a - 1) { a -= 1 }
-        while b < ns.length, !isBreak(b) { b += 1 }
-        return NSRange(location: a, length: b - a)
-    }
-
     // 1
-    @Test func roundTripLandsInTheSameLeaf() async throws {
+    @Test func roundTripLandsInTheSameWord() async throws {
         let (p, m, k) = try await Self.two()
         var checked = 0
         for (b, words) in [(m, ["paragraph", "several", "ordinary", "inside", "beta", "alpha", "gamma"]), (k, ["Second", "distinctive", "prose"])] {
@@ -76,15 +65,34 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
                 let pos = try await Self.aimed(p, b.path, at)
                 #expect(await p.click(page: pos.page, at: CGPoint(x: pos.point.x + 1, y: pos.point.y - 1)) == nil)
                 let sel = try #require(b.takePendingSelection(), "no caret for \(w)")
-                let want = Self.leaf(in: text, at: at), got = sel.location
                 #expect(p.selectedFile == b.path)
-                #expect(got >= want.location && got <= NSMaxRange(want), "\(w): caret \(got) outside leaf \(want)")
-                if w == "beta" { #expect(Self.word(in: text, at: got) == Self.word(in: text, at: at)) }   // a one-word leaf is the word
+                #expect(Self.word(in: text, at: sel.location) == Self.word(in: text, at: at), "\(w): caret \(sel.location)")
                 #expect(b.takePendingFlash())
                 checked += 1
             }
         }
         #expect(checked == 10)
+    }
+
+    // 1b: a paragraph written on one source line is one Text leaf, here spread over two columns and two pages. The marker
+    // must sit on the word at the caret, not where the paragraph starts.
+    @Test func aCaretDeepInALongParagraphAimsAtItsWord() async throws {
+        let words = (0..<600).map { "word\($0)" }
+        let text = "#set page(width: 300pt, height: 300pt, columns: 2)\n" + words.joined(separator: " ") + "\n"
+        let (p, _) = try await TestEnv.project(files: ["main.typ": text])
+        p.preview.followsCursor = true
+        let b = try await p.open(RelPath("main.typ")!)
+        _ = await p.settle()
+        var pages: Set<Int> = []
+        for i in [0, 57, 211, 433, 599] {
+            let at = (text as NSString).range(of: words[i] + (i == 599 ? "\n" : " ")).location + 2
+            let pos = try await Self.aimed(p, b.path, at)
+            _ = await p.click(page: pos.page, at: CGPoint(x: pos.point.x + 1, y: pos.point.y - 1))
+            let sel = try #require(b.takePendingSelection())
+            #expect(Self.word(in: text, at: sel.location) == Self.word(in: text, at: at), "\(words[i])")
+            pages.insert(pos.page)
+        }
+        #expect(pages.count > 1)
     }
 
     // 2
@@ -122,8 +130,7 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
         let (p, m, _) = try await Self.two()
         let text = m.storage.string
         let target = (text as NSString).range(of: "alpha")
-        let leaf = Self.leaf(in: text, at: target.location)
-        let pos = try await Self.aimed(p, m.path, target.location + 1)
+        let pos = try await Self.aimed(p, m.path, target.location)
         let shownBefore = p.preview.pages.first?.hash
         let insert = "A brand new first paragraph that shifts everything.\n\n"
         replace(m, NSRange(location: 15, length: 0), with: insert)     // after the heading, before every other paragraph
@@ -131,7 +138,7 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
         _ = await p.click(page: pos.page, at: CGPoint(x: pos.point.x + 1, y: pos.point.y - 1))
         let sel = try #require(m.takePendingSelection(), "the old document's span did not resolve in the new text")
         let now = m.storage.string as NSString
-        #expect(sel.location == leaf.location + insert.utf16.count)
+        #expect(sel.location == target.location + insert.utf16.count)
         #expect(now.substring(with: NSRange(location: sel.location, length: 5)) == "alpha")
     }
 
@@ -141,7 +148,7 @@ private let kapitelText = "= Kapitel Eins\nSecond file has other distinctive pro
         let (p, m, _) = try await Self.two()
         let text = m.storage.string as NSString
         let leaf = text.range(of: "First paragraph")
-        let pos = try await Self.aimed(p, m.path, leaf.location + 2)
+        let pos = try await Self.aimed(p, m.path, leaf.location)
         replace(m, NSRange(location: text.range(of: "several").location, length: 0), with: "really ")
         _ = await p.click(page: pos.page, at: CGPoint(x: pos.point.x + 1, y: pos.point.y - 1))
         if let sel = m.takePendingSelection() { #expect(sel.location == leaf.location) }

@@ -129,7 +129,7 @@ uint32_t   tb_jump_offset16(const TbJump *);   // FILE: UTF-16 offset in the wor
 TbStr      tb_jump_url(const TbJump *);        // URL, borrowed until free
 TbPosition tb_jump_position(const TbJump *);   // POSITION
 void       tb_jump_free(TbJump *);
-// Positions in the last successful document that belong to the leaf at `cursor16` in overlay `path`.
+// Positions in the last successful document that show the text at `cursor16` in overlay `path`: one per page, closest first.
 // Writes at most cap, returns the total count (0 if no document, no overlay, or nothing found).
 size_t     tb_world_jump_from_cursor(TbWorld *, TbStr path, uint32_t cursor16, TbPosition *out, size_t cap);
 

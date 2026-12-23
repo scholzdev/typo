@@ -13,7 +13,7 @@ use typst::foundations::{Bytes, Datetime, Duration};
 use typst::ecow::EcoString;
 use typst::syntax::package::{PackageSpec, PackageVersion, VersionBound};
 use typst::syntax::ast::{self, AstNode};
-use typst::syntax::{FileId, LinkedNode, Lines, RootedPath, Side, Source, SyntaxKind, SyntaxNode, Tag, VirtualPath, VirtualRoot, highlight};
+use typst::syntax::{FileId, LinkedNode, Lines, RootedPath, Side, Source, Span, SyntaxKind, SyntaxNode, Tag, VirtualPath, VirtualRoot, highlight};
 use typst::text::{Font, FontBook, FontInfo};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World, WorldExt};
@@ -1542,7 +1542,42 @@ pub unsafe extern "C" fn tb_jump_free(j: *mut TbJump) {
     }
 }
 
-/// Positions in the last successful document for the leaf at `cursor16`. Writes at most `cap`, returns the total.
+/// The place in `frame` that shows byte `at` of the text node `span`, with how far off it is: the glyph that holds the
+/// byte or the nearest one before it, else the nearest after. typst-ide's own lookup stops at the node's first glyph,
+/// and a paragraph written on one line is a single node.
+/// shortcut: the pieces of a text that a `show "word"` or `show regex(..)` rule split all count their bytes from 0, so
+/// the place can be off within that paragraph; add up the pieces' lengths if that gets in the way.
+fn nearest_glyph(frame: &Frame, span: Span, at: usize) -> Option<((bool, usize), Point)> {
+    let mut best: Option<((bool, usize), Point)> = None;
+    let mut offer = |off: (bool, usize), point: Point| {
+        if best.is_none_or(|(b, _)| off < b) {
+            best = Some((off, point));
+        }
+    };
+    for &(mut pos, ref item) in frame.items() {
+        match item {
+            FrameItem::Group(group) => {
+                if let Some((off, point)) = nearest_glyph(&group.frame, span, at) {
+                    offer(off, pos + point.transform(group.transform));
+                }
+            }
+            FrameItem::Text(text) => {
+                for glyph in &text.glyphs {
+                    if glyph.span.0 == span {
+                        let start = glyph.span.1 as usize;
+                        offer((start > at, start.abs_diff(at)), pos);
+                    }
+                    pos.x += glyph.x_advance.at(text.size);
+                }
+            }
+            _ => {}
+        }
+    }
+    best
+}
+
+/// Positions in the last successful document for the text at `cursor16`, one per page that shows its node, the closest
+/// to the cursor first. Writes at most `cap`, returns the total.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tb_world_jump_from_cursor(w: *mut TbWorld, path: TbStr, cursor16: u32, out: *mut TbPosition, cap: usize) -> usize {
     let w = unsafe { &*w };
@@ -1552,8 +1587,21 @@ pub unsafe extern "C" fn tb_world_jump_from_cursor(w: *mut TbWorld, path: TbStr,
     let lines = src.lines();
     let u = cursor16 as usize;
     let Some(cursor) = lines.utf16_to_byte(u).filter(|&b| lines.byte_to_utf16(b) == Some(u)) else { return 0 };
-    let positions = typst_ide::jump_from_cursor(doc, src, cursor);
-    fill(positions.iter().map(to_position), out, cap)
+    let root = LinkedNode::new(src.root());
+    let text_leaf = |side| root.leaf_at(cursor, side).filter(|n| matches!(n.kind(), SyntaxKind::Text | SyntaxKind::MathText));
+    let Some(node) = text_leaf(Side::Before).or_else(|| text_leaf(Side::After)) else { return 0 };
+    let at = cursor.saturating_sub(node.offset());
+    let mut found: Vec<_> = doc
+        .pages()
+        .iter()
+        .enumerate()
+        .filter_map(|(i, page)| {
+            let (off, point) = nearest_glyph(&page.frame, node.span(), at)?;
+            Some((off, PagedPosition { page: std::num::NonZeroUsize::new(i + 1)?, point }))
+        })
+        .collect();
+    found.sort_by_key(|(off, _)| *off);
+    fill(found.iter().map(|(_, p)| to_position(p)), out, cap)
 }
 
 // ---- Equation preview (hover) ----
