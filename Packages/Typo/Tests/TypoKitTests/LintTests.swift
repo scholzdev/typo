@@ -8,10 +8,10 @@ import TypoTestSupport
     static func f(_ s: String) -> RelPath { RelPath(s)! }
 
     /// Hints of `files` as "file:token message", the token being the hinted text.
-    static func lint(_ files: [String: String], extra: [String] = [], compiler: [Location] = []) -> [String] {
+    static func lint(_ files: [String: String], extra: [String] = [], compiler: [Location] = [], synced: [String] = []) -> [String] {
         let sources = files.keys.sorted().map { (file: f($0), text: files[$0]!) }
         let existing = Set((files.keys.map(f) + extra.map(f)))
-        return Lint.hints(LabelIndex.build(sources), sources: sources, existing: existing, compiler: compiler).map { d in
+        return Lint.hints(LabelIndex.build(sources), sources: sources, existing: existing, compiler: compiler, synced: Set(synced.map(f))).map { d in
             guard case .project(let loc) = d.origin else { return d.message }
             #expect(d.severity == .hint)
             return "\(loc.file.raw):\((files[loc.file.raw]! as NSString).substring(with: loc.range)) \(d.message)"
@@ -76,6 +76,12 @@ import TypoTestSupport
 
     @Test func uncitedKeyOfABibliographyIsHinted() {
         #expect(Self.lint(["main.typ": "@k1\n#bibliography(\"refs.bib\")", "refs.bib": Self.bib]) == ["refs.bib:k2 Bibliography entry “k2” is never cited"])
+    }
+
+    @Test func aBibliographyAReferenceManagerFillsIsNotHinted() {
+        let files = ["main.typ": "@k1\n#bibliography(\"refs.bib\")", "notes.typ": "#bibliography(\"more.bib\")",
+                     "refs.bib": Self.bib, "more.bib": "@book{m1,\n  title={M}}\n"]
+        #expect(Self.lint(files, synced: ["refs.bib"]) == ["more.bib:m1 Bibliography entry “m1” is never cited"])
     }
 
     @Test func citedFullOrUnusedBibliographiesAreNotHinted() {
