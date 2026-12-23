@@ -1,5 +1,6 @@
 import SwiftUI
 import TypoKit
+import TypstEngine
 
 enum TextEditingPage: String, Hashable, CaseIterable {
     case display, completion, indentation
@@ -34,6 +35,10 @@ struct TextEditingSettings: View {
     @AppStorage(SettingsKey.hoverJumpHint) private var hoverJumpHint = true
     @AppStorage(SettingsKey.lintHints) private var lintHints = true
     @AppStorage(SettingsKey.formatOnSave) private var formatOnSave = false
+    @AppStorage(SettingsKey.formatWrap) private var formatWrap = TypstyleOptions.Wrap.none
+    @AppStorage(SettingsKey.formatBlankLines) private var formatBlankLines = 1
+    @AppStorage(SettingsKey.formatSortImports) private var formatSortImports = true
+    @AppStorage(SettingsKey.formatCollapseSpaces) private var formatCollapseSpaces = false
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @AppStorage(SettingsKey.relativeNumbers) private var relativeNumbers = RelativeNumbers.off.rawValue
     @ObservedObject private var shortcuts = ShortcutStore.shared
@@ -92,6 +97,18 @@ struct TextEditingSettings: View {
             }
             Section("Formatting") {
                 Toggle("Format on Save (⌘S)", isOn: $formatOnSave)
+                Picker("Line breaks in prose", selection: $formatWrap) {
+                    Text("Keep").tag(TypstyleOptions.Wrap.none)
+                    Text("At the line width").tag(TypstyleOptions.Wrap.fill)
+                    Text("One sentence per line").tag(TypstyleOptions.Wrap.sentence)
+                    Text("One sentence per line, long ones at the line width").tag(TypstyleOptions.Wrap.fillSentence)
+                }
+                LabeledContent("Blank lines in code") {
+                    Stepper("at most \(formatBlankLines)", value: $formatBlankLines, in: 0...10).monospacedDigit()
+                        .accessibilityLabel("Blank lines in code").accessibilityValue("at most \(formatBlankLines)")
+                }
+                Toggle("Sort imported names", isOn: $formatSortImports)
+                Toggle("Collapse repeated spaces in prose", isOn: $formatCollapseSpaces)
                 Text("Formatting uses typstyle with the line width from Display and the indent width from Indentation. Autosave never formats.").font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -888,10 +888,8 @@ struct EditorView: NSViewRepresentable {
         /// typstyle on the document or the selected nodes: one undoable edit; the caret keeps its place in the text.
         func formatCode(selectionOnly: Bool) {
             guard let tv = textView else { return }
-            let d = UserDefaults.standard
             let sel = tv.selectedRange()
-            let edit = buffer?.codeFormatEdit(selection: selectionOnly ? sel : nil, width: d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80,
-                                              indent: d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2)
+            let edit = buffer?.codeFormatEdit(selection: selectionOnly ? sel : nil, options: DisplaySettings.typstyle)
             guard let r = edit else { NSSound.beep(); return }
             let new = (r.text as NSString).length, end = NSMaxRange(r.range)
             let caret = sel.location >= end ? sel.location + new - r.range.length : min(sel.location, r.range.location + new)
@@ -1235,7 +1233,7 @@ final class LineNumberRuler: NSRulerView {
             self.drawNoteMark(at: start, y: y + lineTop, height: fragment.textLineFragments.first?.typographicBounds.height ?? 0)
             self.drawGitMark(line: line, start: start, end: tcs.offset(of: fragment.rangeInElement.endLocation), y: y, height: fragment.layoutFragmentFrame.height)
             guard self.showsNumbers else { return y < self.bounds.maxY }
-            drawNumber(line, y: y + lineTop)
+            drawNumber(line, y: y + lineTop + ((fragment as? FoldFragment)?.lift ?? 0))
             return y < self.bounds.maxY
         }
         // The empty line after a final line break has a number too, as in Xcode.
@@ -1243,7 +1241,7 @@ final class LineNumberRuler: NSRulerView {
            tcs.offset(of: last.rangeInElement.endLocation) >= text.length {
             let extra = last.textLineFragments.last.flatMap { $0.characterRange.length == 0 ? $0.typographicBounds.minY : nil }
             let y = convert(NSPoint(x: 0, y: last.layoutFragmentFrame.minY + origin.y), from: tv).y
-            drawNumber(lineNumber(at: text.length, in: text), y: y + (extra ?? last.layoutFragmentFrame.height))
+            drawNumber(lineNumber(at: text.length, in: text), y: y + (extra ?? last.layoutFragmentFrame.height) + ((last as? FoldFragment)?.lift ?? 0))
         }
         layoutRainbow(tv, tcs, viewport: viewport)
     }

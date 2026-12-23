@@ -14,6 +14,8 @@ struct AppearanceSettings: View {
     @AppStorage(SettingsKey.editorTheme) private var theme = "default"
     @AppStorage(SettingsKey.editorFontFamily) private var family = ""
     @AppStorage(SettingsKey.editorFontStyles) private var stylesJSON = ""
+    @AppStorage(SettingsKey.lineHeight) private var lineHeight = 1.0
+    @AppStorage(SettingsKey.editorLigatures) private var ligatures = true
     @AppStorage(SettingsKey.editorCursorStyle) private var cursor = CaretShape.bar.rawValue
     @AppStorage(SettingsKey.dimUnfocusedPanes) private var dimPanes = true
     @ObservedObject private var defaults = EditorSettingsObserver.shared   // the override keys are dynamic, so no @AppStorage
@@ -138,6 +140,11 @@ struct AppearanceSettings: View {
             LabeledContent("Size") {
                 Stepper("\(Int(fontSize)) pt", value: $fontSize, in: EditorStyle.sizes, step: 1).monospacedDigit()
             }
+            LabeledContent("Line height") {
+                Stepper(lineHeight.formatted(.percent.precision(.fractionLength(0))), value: $lineHeight, in: 1...2, step: 0.1).monospacedDigit()
+                    .accessibilityLabel("Line height").accessibilityValue(lineHeight.formatted(.percent.precision(.fractionLength(0))))
+            }
+            Toggle("Ligatures", isOn: $ligatures)
         }
         Section("Styles") {
             let styles = EditorStyle.decodeStyles(stylesJSON)
@@ -254,6 +261,9 @@ private struct ThemePreview: NSViewRepresentable {
             if current { piece.addAttribute(.backgroundColor, value: colors.currentLine, range: NSRange(location: 0, length: piece.length)) }
             out.append(piece)
         }
+        let lines = NSMutableParagraphStyle()
+        lines.lineHeightMultiple = DisplaySettings.lineHeight
+        out.addAttribute(.paragraphStyle, value: lines, range: NSRange(location: 0, length: out.length))
         tv.textStorage?.setAttributedString(out)
         tv.backgroundColor = colors.background
         scroll.backgroundColor = colors.background

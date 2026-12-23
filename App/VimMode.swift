@@ -215,9 +215,7 @@ extension SettingsKey {
 
     /// What File > Save does.
     private static func save(_ project: Project) async {
-        let d = UserDefaults.standard
-        let format = d.bool(forKey: SettingsKey.formatOnSave)
-            ? (width: d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80, indent: d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2) : nil
+        let format = UserDefaults.standard.bool(forKey: SettingsKey.formatOnSave) ? DisplaySettings.typstyle : nil
         project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines(), finalLineBreak: FilePreferences.finalLineBreak())
         try? await project.saveAll()
     }

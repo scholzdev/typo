@@ -515,8 +515,16 @@ public final class FoldFragment: NSTextLayoutFragment, @unchecked Sendable {
         return f
     }
 
+    /// A line height multiple puts all its room above the text; drawn this much higher, the text sits in the middle of its
+    /// line, where the gutter marks, pills and badges are drawn too.
+    public var lift: CGFloat {
+        guard let text = (textElement as? NSTextParagraph)?.attributedString, text.length > 0, let line = textLineFragments.first,
+              let multiple = (text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?.lineHeightMultiple, multiple > 1 else { return 0 }
+        return line.typographicBounds.height * (1 - 1 / multiple) / 2
+    }
+
     public override func draw(at point: CGPoint, in context: CGContext) {
-        if card == 0 { super.draw(at: point, in: context) }
+        if card == 0 { super.draw(at: CGPoint(x: point.x, y: point.y - lift), in: context) }
     }
 }
 

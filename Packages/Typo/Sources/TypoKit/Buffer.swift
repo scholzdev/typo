@@ -73,6 +73,8 @@ public typealias EditActions = NSTextStorage.EditActions
     public private(set) var inlayHints: [InlayHint] = []
     /// Extra character widths by which wrapped continuation lines are indented past the paragraph's own indentation (see syncWrapIndent).
     public var wrapIndent = 0 { didSet { if wrapIndent != oldValue { syncWrapIndent() } } }
+    /// Line height as a multiple of the font's own; 1 leaves the lines as the font makes them.
+    public var lineHeight: CGFloat = 1 { didSet { if lineHeight != oldValue { syncWrapIndent() } } }
 
     /// Makes every `.kern` in the storage match the swatches and inlay hints: sets missing ones, corrects changed
     /// widths, clears stale ones, touches nothing else. Runs after every recolor because painting resets attributes

@@ -30,10 +30,12 @@ extension EditorView.Coordinator {
         // Tab characters span `tabWidth` spaces. The empty stops matter: the default style has fixed stops every 28 pt.
         let font = tv.font ?? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         let interval = CGFloat(s.tabWidth) * (" " as NSString).size(withAttributes: [.font: font]).width
-        if let p = tv.defaultParagraphStyle, p.defaultTabInterval == interval, p.tabStops.isEmpty { return }
+        let lineHeight = DisplaySettings.lineHeight
+        if let p = tv.defaultParagraphStyle, p.defaultTabInterval == interval, p.lineHeightMultiple == lineHeight, p.tabStops.isEmpty { return }
         let p = (tv.defaultParagraphStyle ?? .default).mutableCopy() as! NSMutableParagraphStyle
         p.tabStops = []
         p.defaultTabInterval = interval
+        p.lineHeightMultiple = lineHeight    // for the empty last line, which has no character to carry a style
         tv.defaultParagraphStyle = p
     }
 

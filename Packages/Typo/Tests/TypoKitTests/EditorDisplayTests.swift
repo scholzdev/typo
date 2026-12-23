@@ -85,6 +85,20 @@ import UIKit
         b.wrapIndent = 0
         #expect(heads(b) == [4 * char, 0, 2 * char, 0])
     }
+
+    @Test func lineHeightReachesEveryLineAndGoesAgain() async throws {
+        let (p, _) = try await TestEnv.project(files: ["main.typ": "= Title\n  x\n\nend\n"])
+        let b = try await p.open(RelPath("main.typ")!)
+        func multiples() -> Set<CGFloat> {
+            Set((0..<b.storage.length).map { (b.storage.attribute(.paragraphStyle, at: $0, effectiveRange: nil) as? NSParagraphStyle)?.lineHeightMultiple ?? 0 })
+        }
+        b.lineHeight = 1.5
+        #expect(multiples() == [1.5])
+        type(b, "new\n", at: 0)
+        #expect(multiples() == [1.5])
+        b.lineHeight = 1
+        #expect(multiples() == [0])
+    }
 }
 
 @Suite struct OccurrenceTests {

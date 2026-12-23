@@ -346,28 +346,42 @@ extension Highlighter {
 
     /// The face of a font style: the family's real italic when it has one, else the upright face with a synthetic slant.
     static func face(_ s: FontStyle, size: CGFloat, family: String?) -> (font: PlatformFont, oblique: Bool) {
-        let upright = font(size: size, bold: s.bold, family: family)
+        let upright = withLigatureSetting(font(size: size, bold: s.bold, family: family))
         guard s.italic else { return (upright, false) }
         #if canImport(AppKit)
         let d = upright.fontDescriptor
         if let f = NSFont(descriptor: d.withSymbolicTraits(d.symbolicTraits.union(.italic)), size: size),
-           f.fontDescriptor.symbolicTraits.contains(.italic), f.familyName == upright.familyName { return (f, false) }
+           f.fontDescriptor.symbolicTraits.contains(.italic), f.familyName == upright.familyName { return (withLigatureSetting(f), false) }
         #endif
         return (upright, true)
     }
 
+    /// Coding fonts draw `->` or `!=` as one sign through contextual alternates, text fonts `fi` through common ligatures.
+    private static func withLigatureSetting(_ f: PlatformFont) -> PlatformFont {
+        #if canImport(AppKit)
+        guard !ligatures else { return f }
+        let off = [(kLigaturesType, kCommonLigaturesOffSelector), (kContextualAlternatesType, kContextualAlternatesOffSelector)]
+            .map { [NSFontDescriptor.FeatureKey.typeIdentifier: $0, .selectorIdentifier: $1] }
+        return NSFont(descriptor: f.fontDescriptor.addingAttributes([.featureSettings: off]), size: f.pointSize) ?? f
+        #else
+        return f
+        #endif
+    }
+
     /// The app's settings, passed in. True when something changed: the app then restyles the open buffers.
     /// `styles` overrides the font style of single tags over the theme's defaults.
-    public static func configure(_ t: EditorTheme, fontSize size: CGFloat, family: String? = nil, styles: [SyntaxTag: FontStyle] = [:]) -> Bool {
+    public static func configure(_ t: EditorTheme, fontSize size: CGFloat, family: String? = nil, styles: [SyntaxTag: FontStyle] = [:],
+                                 ligatures: Bool = true) -> Bool {
         guard t.id != style.id || t.lightOverrides != style.lightOverrides || t.darkOverrides != style.darkOverrides
-                || size != fontSize || family != fontFamily || styles != fontStyles else { return false }
+                || size != fontSize || family != fontFamily || styles != fontStyles || ligatures != self.ligatures else { return false }
         style = t
         theme = t.syntax
         for (tag, f) in styles { theme[tag]?.bold = f.bold; theme[tag]?.italic = f.italic }
         fontSize = size
         fontFamily = family
         fontStyles = styles
-        baseFont = font(size: size, family: family)
+        self.ligatures = ligatures
+        baseFont = withLigatureSetting(font(size: size, family: family))
         faces = Dictionary(uniqueKeysWithValues: FontStyle.allCases.map { ($0, face($0, size: size, family: family)) })
         revision += 1
         return true

@@ -10,6 +10,10 @@ enum SettingsKey {
     static let formatOnSave = "formatOnSave"
     static let formatWidth = "formatLineWidth"
     static let formatIndent = "formatIndentWidth"
+    static let formatWrap = "formatWrapProse"                    // TypstyleOptions.Wrap
+    static let formatBlankLines = "formatBlankLines"
+    static let formatSortImports = "formatSortImports"
+    static let formatCollapseSpaces = "formatCollapseSpaces"
     static let tab = "settingsTab"
     static let editedSnippet = "settingsEditedSnippet"
 }

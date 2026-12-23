@@ -26,6 +26,7 @@ public struct Style {
     public internal(set) static var fontSize = PlatformFont.systemFontSize
     public internal(set) static var fontFamily: String?
     public internal(set) static var fontStyles: [SyntaxTag: FontStyle] = [:]
+    public internal(set) static var ligatures = true
     public internal(set) static var baseFont = font(size: PlatformFont.systemFontSize)
     static var faces = Dictionary(uniqueKeysWithValues: FontStyle.allCases.map { ($0, face($0, size: PlatformFont.systemFontSize, family: nil)) })
     static var boldFont: PlatformFont { faces[.bold]!.font }

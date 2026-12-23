@@ -100,9 +100,7 @@ struct AppCommand: Identifiable {
         let project = ctx.project
         return [[AppCommand(menu: "File", title: "Save", systemImage: "square.and.arrow.down", shortcut: KeyboardShortcut("s"), isEnabled: project != nil) {
             if let project {
-                let d = UserDefaults.standard
-                let format = d.bool(forKey: SettingsKey.formatOnSave)
-                    ? (width: d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80, indent: d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2) : nil
+                let format = UserDefaults.standard.bool(forKey: SettingsKey.formatOnSave) ? DisplaySettings.typstyle : nil
                 project.prepareDirtyBuffersForSave(format: format, trimBlankLines: FilePreferences.trimBlankLines(),
                                                    finalLineBreak: FilePreferences.finalLineBreak())
                 Task { try? await project.saveAll() }

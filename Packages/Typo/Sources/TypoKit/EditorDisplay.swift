@@ -84,13 +84,14 @@ public enum Occurrences {
 }
 
 extension Buffer {
-    /// Makes every paragraph's `.paragraphStyle` give its continuation lines the hanging indent of `wrapIndent`: sets
-    /// missing ones, corrects changed ones, clears unneeded ones, touches nothing else. Runs with `syncKerns` because
+    /// Makes every paragraph's `.paragraphStyle` give its continuation lines the hanging indent of `wrapIndent`, and all its
+    /// lines the `lineHeight`: sets missing ones, corrects changed ones, clears unneeded ones, touches nothing else. Runs with `syncKerns` because
     /// painting resets attributes over the repainted range.
     func syncWrapIndent() {
         let text = storage.string as NSString
         let char = ("0" as NSString).size(withAttributes: [.font: Highlighter.baseFont]).width
         guard char > 0 else { return }
+        let multiple = lineHeight == 1 ? 0 : lineHeight        // 0 is a paragraph style's "no multiple"
         let tab = Double(indentSettings.tabWidth), interval = CGFloat(indentSettings.tabWidth) * char   // same stops as the text view's default style
         // One edit for all lines: unbatched, every line's style change reprocesses the storage, which takes seconds
         // in a file with tens of thousands of lines.
@@ -104,12 +105,13 @@ extension Buffer {
             let want = CGFloat(HangingIndent.columns(Indent.leadingBlanks(text, from: line.location, to: NSMaxRange(line)), extra: wrapIndent, tabWidth: tab)) * char
             var effective = NSRange()
             let have = storage.attribute(.paragraphStyle, at: line.location, longestEffectiveRange: &effective, in: line) as? NSParagraphStyle
-            if want == 0 {
+            if want == 0, lineHeight == 1 {
                 if have != nil || effective != line { storage.removeAttribute(.paragraphStyle, range: line) }
-            } else if have?.headIndent != want || have?.defaultTabInterval != interval || effective != line {
+            } else if have?.headIndent != want || have?.defaultTabInterval != interval || have?.lineHeightMultiple != multiple || effective != line {
                 let style = styles[want] ?? {
                     let s = NSMutableParagraphStyle()
                     s.headIndent = want
+                    s.lineHeightMultiple = multiple
                     s.tabStops = []
                     s.defaultTabInterval = interval
                     styles[want] = s

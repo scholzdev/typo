@@ -28,6 +28,25 @@ import TypoTestSupport
         #expect(out.contains("#let b = (3, 4)"))
     }
 
+    @Test func optionsReachTypstyle() {
+        func format(_ t: String, _ change: (inout TypstyleOptions) -> Void) -> String {
+            var o = TypstyleOptions()
+            change(&o)
+            return applied(t, CodeFormat.edit(t, options: o))
+        }
+        let prose = "First one here. Second one there.\n"
+        #expect(format(prose) { _ in } == prose)
+        #expect(format(prose) { $0.wrap = .sentence } == "First one here.\nSecond one there.\n")
+        #expect(format(prose) { $0.wrap = .fill; $0.width = 20 } == "First one here.\nSecond one there.\n")
+        let code = "#{\n  f()\n\n\n\n  g()\n}\n"
+        #expect(format(code) { _ in } == "#{\n  f()\n\n  g()\n}\n")
+        #expect(format(code) { $0.blankLines = 2 } == "#{\n  f()\n\n\n  g()\n}\n")
+        let imports = "#import \"a.typ\": z, b\n"
+        #expect(format(imports) { _ in } == "#import \"a.typ\": b, z\n")
+        #expect(format(imports) { $0.sortImports = false } == imports)
+        #expect(format("a   b\n") { $0.collapseSpaces = true } == "a b\n")
+    }
+
     @Test func replacementIsMinimal() throws {
         let t = "#let x = (1, 2)\n#let  y=( 1,2 )\n"
         let r = try #require(CodeFormat.edit(t))

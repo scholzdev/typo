@@ -8,6 +8,7 @@ extension SettingsKey {
     static let editorTheme = "editorTheme"
     static let editorFontFamily = "editorFontFamily"     // "" is the system monospaced font
     static let editorFontStyles = "editorFontStyles"     // JSON: tag name to FontStyle, only the changed tags
+    static let editorLigatures = "editorLigatures"
     static let appAppearance = "appAppearance"
     static let editorCursorStyle = "editorCursorStyle"
     static let dimUnfocusedPanes = "dimUnfocusedPanes"
@@ -26,7 +27,8 @@ extension SettingsKey {
         let size = min(max(size, sizes.lowerBound), sizes.upperBound)
         let family = UserDefaults.standard.string(forKey: SettingsKey.editorFontFamily).flatMap { $0.isEmpty ? nil : $0 }
         let t = EditorTheme.named(theme).applying(light: overrides(theme, dark: false), dark: overrides(theme, dark: true))
-        guard Highlighter.configure(t, fontSize: CGFloat(size), family: family, styles: fontStyles) else { return }
+        guard Highlighter.configure(t, fontSize: CGFloat(size), family: family, styles: fontStyles,
+                                    ligatures: UserDefaults.standard.object(forKey: SettingsKey.editorLigatures) as? Bool ?? true) else { return }
         for p in OpenProjects.shared.projects { p.restyleBuffers() }
     }
 

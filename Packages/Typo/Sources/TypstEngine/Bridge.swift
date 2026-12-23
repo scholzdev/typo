@@ -526,12 +526,32 @@ extension Bridge {
     }
 }
 
+/// The typstyle options that Settings offers; the defaults are typstyle's own.
+public struct TypstyleOptions: Sendable, Equatable {
+    /// What happens to the line breaks of prose. The raw values are stored in the settings.
+    public enum Wrap: String, Sendable, CaseIterable { case none, fill, sentence, fillSentence }
+    public var width = 80
+    public var indent = 2
+    public var wrap = Wrap.none
+    /// The most blank lines kept in a row between code; typstyle leaves those between paragraphs alone.
+    public var blankLines = 1
+    public var sortImports = true
+    public var collapseSpaces = false
+    public init() {}
+
+    var raw: TbFormatStyle {
+        let mode: UInt8 = switch wrap { case .none: 0; case .fill: 1; case .sentence: 2; case .fillSentence: 3 }
+        return TbFormatStyle(width: UInt32(width), indent: UInt32(indent), blank_lines: UInt32(blankLines), wrap: mode,
+                             sort_imports: sortImports, collapse_spaces: collapseSpaces)
+    }
+}
+
 extension Bridge {
     /// Thread-safe: typstyle-formatted text for the whole file or the nodes around `range` (UTF-16); nil on error.
-    public static func format(_ text: String, range: NSRange?, width: Int, indent: Int) -> (range: NSRange, text: String)? {
+    public static func format(_ text: String, range: NSRange?, options: TypstyleOptions) -> (range: NSRange, text: String)? {
         struct Out: Decodable { var start: Int; var end: Int; var text: String }
         let r = range ?? NSRange(location: 0, length: 0)
-        let b = withStr(text) { tb_format($0, UInt32(r.location), UInt32(NSMaxRange(r)), range == nil, UInt32(width), UInt32(indent)) }
+        let b = withStr(text) { tb_format($0, UInt32(r.location), UInt32(NSMaxRange(r)), range == nil, options.raw) }
         defer { tb_bytes_free(b) }
         guard let p = b.ptr, let o = try? JSONDecoder().decode(Out.self, from: Data(bytes: p, count: b.len)), o.end >= o.start else { return nil }
         return (NSRange(location: o.start, length: o.end - o.start), o.text)

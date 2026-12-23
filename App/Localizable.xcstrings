@@ -2675,6 +2675,26 @@
         }
       }
     },
+    "at most %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "höchstens %lld"
+          }
+        }
+      }
+    },
+    "At the line width" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Zeilenbreite"
+          }
+        }
+      }
+    },
     "Attach Files" : {
       "localizations" : {
         "de" : {
@@ -2901,6 +2921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Binärdatei geändert"
+          }
+        }
+      }
+    },
+    "Blank lines in code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leerzeilen im Code"
           }
         }
       }
@@ -3171,6 +3201,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Einträge können nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Collapse repeated spaces in prose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrfache Leerzeichen im Fließtext zusammenfassen"
           }
         }
       }
@@ -8757,6 +8797,16 @@
         }
       }
     },
+    "Keep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beibehalten"
+          }
+        }
+      }
+    },
     "Keep Both" : {
       "localizations" : {
         "de" : {
@@ -8997,6 +9047,16 @@
         }
       }
     },
+    "Ligatures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligaturen"
+          }
+        }
+      }
+    },
     "Light" : {
       "localizations" : {
         "de" : {
@@ -9029,6 +9089,26 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Line %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Line breaks in prose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilenumbrüche im Fließtext"
+          }
+        }
+      }
+    },
+    "Line height" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilenhöhe"
           }
         }
       }
@@ -9649,6 +9729,26 @@
         }
       }
     },
+    "One sentence per line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Satz pro Zeile"
+          }
+        }
+      }
+    },
+    "One sentence per line, long ones at the line width" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Satz pro Zeile, lange bei der Zeilenbreite"
+          }
+        }
+      }
+    },
     "Open" : {
       "localizations" : {
         "de" : {
@@ -9665,6 +9765,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnet eine Datei oder einen Ordner aus dem Terminal: typo main.typ oder typo . für den aktuellen Ordner. macOS fragt einmal nach dem Passwort."
+          }
+        }
+      }
+    },
+    "Sort imported names" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importierte Namen sortieren"
           }
         }
       }

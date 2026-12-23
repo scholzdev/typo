@@ -2373,13 +2373,35 @@ struct Formatted {
     text: String,
 }
 
+/// typstyle's options, see the header.
+#[repr(C)]
+pub struct TbFormatStyle {
+    width: u32,
+    indent: u32,
+    blank_lines: u32,
+    wrap: u8,
+    sort_imports: bool,
+    collapse_spaces: bool,
+}
+
 /// Formats the whole text or the nodes covering a UTF-16 range with typstyle; JSON `Formatted` (the replaced
 /// UTF-16 range and its new text). Empty on syntax errors or other failure. Thread-safe, no world.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn tb_format(text: TbStr, start16: u32, end16: u32, whole: bool, width: u32, indent: u32) -> TbBytes {
+pub unsafe extern "C" fn tb_format(text: TbStr, start16: u32, end16: u32, whole: bool, style: TbFormatStyle) -> TbBytes {
     let Some(text) = (unsafe { text.get() }) else { return NULL_BYTES };
     let src = Source::detached(text);
-    let cfg = typstyle_core::Config::new().with_width(width as usize).with_tab_spaces(indent as usize);
+    let mut cfg = typstyle_core::Config::new()
+        .with_width(style.width as usize)
+        .with_tab_spaces(style.indent as usize)
+        .with_wrap_mode(match style.wrap {
+            1 => typstyle_core::WrapMode::Fill,
+            2 => typstyle_core::WrapMode::Sentence,
+            3 => typstyle_core::WrapMode::FillSentence,
+            _ => typstyle_core::WrapMode::None,
+        });
+    cfg.blank_lines_upper_bound = style.blank_lines as usize;
+    cfg.reorder_import_items = style.sort_imports;
+    cfg.collapse_markup_spaces = style.collapse_spaces;
     let ts = typstyle_core::Typstyle::new(cfg);
     let out = stacker::grow(32 << 20, || {
         let lines = src.lines();

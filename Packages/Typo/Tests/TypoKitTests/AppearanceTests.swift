@@ -71,6 +71,20 @@ import AppKit
         #expect(styled == [.strong: .bold, .heading: .bold, .listTerm: .bold, .todo: .bold, .emph: .italic])
     }
 
+    #if canImport(AppKit)
+    /// Hoefler Text comes with macOS and joins "fi". Puts the style back like the test below.
+    @Test func ligaturesCanBeTurnedOff() {
+        func glyphs() -> Int { CTLineGetGlyphCount(CTLineCreateWithAttributedString(NSAttributedString(string: "fi", attributes: Highlighter.base))) }
+        let (theme, size) = (Highlighter.style, Highlighter.fontSize)
+        _ = Highlighter.configure(theme, fontSize: size, family: "Hoefler Text")
+        let joined = glyphs()
+        let changed = Highlighter.configure(theme, fontSize: size, family: "Hoefler Text", ligatures: false)
+        let apart = glyphs()
+        _ = Highlighter.configure(theme, fontSize: size)
+        #expect(joined == 1 && changed && apart == 2)
+    }
+    #endif
+
     /// Changes the shared style and puts it back with no suspension in between, so no other test sees it.
     @Test func configureReportsAChangeWhenOnlyOverridesOrFontsChange() {
         let (theme, size) = (Highlighter.style, Highlighter.fontSize)

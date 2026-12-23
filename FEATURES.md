@@ -36,7 +36,8 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
   - numbers and hex value are editable;
   - color wheel or sliders, configurable.
 - Spell checking in the language from `#set text(lang:)`, with no red underline in math.
-- Formatting (typstyle) with line width and guide line, optionally on save or on completion.
+- Formatting (typstyle) with line width and guide line, optionally on save or on completion. Line breaks in prose, blank lines in code, import order and repeated spaces are adjustable.
+- Adjustable line height, and ligatures can be turned off.
 - Line wrapping with indentation, overscroll, animated caret, typewriter scrolling in focus mode.
 - Lint hints and diagnostics inline, can be turned off.
 - Quick fixes, Jump to Definition, Find References, Rename Symbol, Go Back/Forward.

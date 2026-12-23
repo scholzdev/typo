@@ -14,6 +14,7 @@ extension SettingsKey {
     static let overscroll = "editorOverscroll"                   // "none", "small", "medium", "large"
     static let wrapLines = "wrapLines"
     static let wrapIndent = "wrapIndent"
+    static let lineHeight = "editorLineHeight"                   // times the font's own line height
 }
 
 /// The Display settings as the editor reads them outside SwiftUI views; the defaults match TextEditingDisplaySettings.
@@ -30,8 +31,20 @@ enum DisplaySettings {
     static var overscroll: CGFloat { ["none": 0, "small": 0.25, "large": 0.75][d.string(forKey: SettingsKey.overscroll) ?? ""] ?? 0.5 }   // Xcode's default is half
     static var wrapLines: Bool { d.object(forKey: SettingsKey.wrapLines) as? Bool ?? true }
     static var wrapIndent: Int { d.object(forKey: SettingsKey.wrapIndent) as? Int ?? 0 }
+    static var lineHeight: Double { min(max(d.object(forKey: SettingsKey.lineHeight) as? Double ?? 1, 1), 2) }
     static var formatWidth: Int { d.object(forKey: SettingsKey.formatWidth) as? Int ?? 80 }
     static var formatIndent: Int { d.object(forKey: SettingsKey.formatIndent) as? Int ?? 2 }
+    /// What typstyle gets, whichever command formats.
+    static var typstyle: TypstyleOptions {
+        var o = TypstyleOptions()
+        o.width = formatWidth
+        o.indent = formatIndent
+        o.wrap = d.string(forKey: SettingsKey.formatWrap).flatMap(TypstyleOptions.Wrap.init) ?? o.wrap
+        o.blankLines = min(max(d.object(forKey: SettingsKey.formatBlankLines) as? Int ?? o.blankLines, 0), 10)
+        o.sortImports = d.object(forKey: SettingsKey.formatSortImports) as? Bool ?? o.sortImports
+        o.collapseSpaces = d.bool(forKey: SettingsKey.formatCollapseSpaces)
+        return o
+    }
     /// The gutter shows while it has something to show; Focus Mode hides it regardless.
     static var gutter: Bool { lineNumbers || folding || SourceControl.showsChanges }
     /// Spaces per scope guide level: what Enter and Tab indent by.
@@ -78,6 +91,7 @@ extension EditorView.Coordinator {
             }
         }
         buffer?.wrapIndent = DisplaySettings.wrapIndent
+        buffer?.lineHeight = DisplaySettings.lineHeight
         setWraps(DisplaySettings.wrapLines, tv, scroll)
         applyOverscroll()
         decor?.display.scopeGuides = DisplaySettings.scopeGuides
@@ -190,8 +204,7 @@ extension EditorView.Coordinator {
             let end = buffer.storage.length - p.tail, sel = tv.selectedRange()
             guard p.start <= end, p.start <= sel.location, NSMaxRange(sel) <= end,
                   [.code, .math].contains(buffer.mode(at: p.start)),
-                  let r = buffer.codeFormatEdit(selection: NSRange(location: p.start, length: end - p.start),
-                                                width: DisplaySettings.formatWidth, indent: DisplaySettings.formatIndent) else { return }
+                  let r = buffer.codeFormatEdit(selection: NSRange(location: p.start, length: end - p.start), options: DisplaySettings.typstyle) else { return }
             let new = (r.text as NSString).length, rEnd = NSMaxRange(r.range)
             let caret = sel.location >= rEnd ? sel.location + new - r.range.length : min(sel.location, r.range.location + new)
             self.replace(r.range, with: r.text, selecting: NSRange(location: max(caret, 0), length: 0))

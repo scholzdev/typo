@@ -101,7 +101,9 @@ uint8_t   tb_syntax_mode(const TbSyntax *, uint32_t pos16);
 // Definitions, uses and imports of one file as JSON (UTF-16 ranges). Thread-safe, independent of any world.
 TbBytes   tb_syntax_bindings(TbStr text);
 // typstyle: formats the whole text, or the nodes covering a UTF-16 range. JSON {start,end,text} (replaced UTF-16 range); empty on error.
-TbBytes   tb_format(TbStr text, uint32_t start16, uint32_t end16, bool whole, uint32_t width, uint32_t indent);
+// blank_lines is the most consecutive blank lines kept in code; wrap: 0 leaves prose alone, 1 fills to width, 2 one sentence per line, 3 both.
+typedef struct { uint32_t width, indent, blank_lines; uint8_t wrap; bool sort_imports, collapse_spaces; } TbFormatStyle;
+TbBytes   tb_format(TbStr text, uint32_t start16, uint32_t end16, bool whole, TbFormatStyle style);
 
 // Completion: typst_ide::autocomplete on overlay `path` at a UTF-16 cursor. NULL if the path has no overlay
 // or the cursor is out of range or splits a surrogate. count == 0 means nothing to show.

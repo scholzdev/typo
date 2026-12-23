@@ -4,7 +4,7 @@ import TypstEngine
 /// typstyle formatting as a minimal replacement.
 public enum CodeFormat {
     /// The edit that formats `text` (or the nodes around `range`, UTF-16); nil if unchanged, on syntax errors or failure.
-    public static func edit(_ text: String, range: NSRange? = nil, width: Int = 80, indent: Int = 2) -> Replacement? {
+    public static func edit(_ text: String, range: NSRange? = nil, options: TypstyleOptions = TypstyleOptions()) -> Replacement? {
         // Whole lines: typstyle formats the smallest node around the range, and a caret alone covers just a name.
         let lines = range.map { r -> NSRange in
             let ns = text as NSString
@@ -12,7 +12,7 @@ public enum CodeFormat {
             while l.length > 0, [10, 13].contains(ns.character(at: NSMaxRange(l) - 1)) { l.length -= 1 }
             return l
         }
-        guard let f = Bridge.format(text, range: lines, width: width, indent: indent) else { return nil }
+        guard let f = Bridge.format(text, range: lines, options: options) else { return nil }
         let old = Array((text as NSString).substring(with: f.range).utf16), new = Array(f.text.utf16)
         var head = 0
         while head < min(old.count, new.count), old[head] == new[head] { head += 1 }
@@ -29,22 +29,19 @@ public enum CodeFormat {
 }
 
 extension Buffer {
-    public func codeFormatEdit(selection: NSRange?, width: Int, indent: Int) -> Replacement? {
-        isTypst ? CodeFormat.edit(storage.string, range: selection, width: width, indent: indent) : nil
+    public func codeFormatEdit(selection: NSRange?, options: TypstyleOptions) -> Replacement? {
+        isTypst ? CodeFormat.edit(storage.string, range: selection, options: options) : nil
     }
 }
 
 extension Project {
-    /// Formats each unsaved Typst buffer as one undo step (Format on Save).
-    public func formatDirtyBuffers(width: Int, indent: Int) { prepareDirtyBuffersForSave(format: (width, indent), trimBlankLines: nil) }
-
     /// The edits an explicit save makes to each unsaved buffer, formatting then trimming, as one undo step per buffer.
     /// `trimBlankLines` nil leaves whitespace alone; false trims content lines; true also empties blank lines.
-    public func prepareDirtyBuffersForSave(format: (width: Int, indent: Int)?, trimBlankLines: Bool?, finalLineBreak: Bool = false) {
+    public func prepareDirtyBuffersForSave(format: TypstyleOptions?, trimBlankLines: Bool?, finalLineBreak: Bool = false) {
         for b in buffers.values where b.isDirty {
             b.undoManager.beginUndoGrouping()
             defer { b.undoManager.endUndoGrouping() }
-            if let f = format, let r = b.codeFormatEdit(selection: nil, width: f.width, indent: f.indent) { b.apply([r], actionName: "Format Document") }
+            if let f = format, let r = b.codeFormatEdit(selection: nil, options: f) { b.apply([r], actionName: "Format Document") }
             if let blank = trimBlankLines {
                 let text = b.storage.string
                 b.apply(WhitespaceTrim.edits(in: text, tokens: b.isTypst ? TypstSyntax.tokens(in: text) : [], blankLines: blank),
