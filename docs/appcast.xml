@@ -3,6 +3,15 @@
   <channel>
     <title>Typo</title>
     <item>
+      <title>Typo 0.2</title>
+      <pubDate>Wed, 23 Dec 2026 23:47:33 +0000</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://scholzdev.github.io/typo/guide/release-notes.html</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/scholzdev/typo/releases/download/v0.2/Typo-0.2.zip" sparkle:edSignature="rzMJa5A7hQdzjicTDeRYYVwgv/mP7Rom6lxLi03593LrYu6LLyKDZFhXwqiS35c+c8L1GQ5FPBljJe7ub+38DQ==" length="60697030" type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Typo 0.1</title>
       <pubDate>Tue, 24 Nov 2026 14:10:30 +0000</pubDate>
       <sparkle:version>1</sparkle:version>
