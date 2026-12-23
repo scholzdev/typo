@@ -123,7 +123,8 @@ As of 24 November 2026. Native Typst editor for macOS (Swift 6, SwiftUI + AppKit
 
 ## Project and files
 
-- Projects, recent projects, welcome window, templates.
+- Projects, recent projects, welcome window, templates. A project can keep each of its documents in a subfolder.
+- `typo` terminal command for files and folders (Settings › General › Command Line).
 - Autosave, snapshots (local history), encoding and line endings, whitespace cleanup.
 - Git: changes in the gutter, Changes navigator, pull, branches, accounts.
 - Live preview while typing or only on save (configurable).

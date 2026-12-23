@@ -1,0 +1,14 @@
+#!/bin/sh
+# Opens files and folders in the Typo.app that holds this script: typo main.typ, typo ., typo project/
+case "$1" in
+    -*) echo "Usage: typo [file or folder ...]"; exit 0 ;;
+esac
+self=$0
+while [ -L "$self" ]; do
+    link=$(readlink "$self")
+    case "$link" in
+        /*) self=$link ;;
+        *) self=$(dirname "$self")/$link ;;
+    esac
+done
+exec open -a "$(cd "$(dirname "$self")/../.." && pwd)" "$@"

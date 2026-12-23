@@ -98,13 +98,12 @@ import TypstEngine
         }
     }
 
-    /// The typst.toml's entrypoint when that file exists, else main.typ, else the first .typ file (as the app opens a folder).
+    /// The typst.toml's entrypoint when that file exists, else the first document the app would offer for the folder.
     nonisolated public static func mainFile(in root: URL) -> RelPath? {
         let fm = FileManager.default
         if let toml = try? String(contentsOf: root.appending(path: "typst.toml"), encoding: .utf8),
            let m = toml.firstMatch(of: /(?m)^\s*entrypoint\s*=\s*"([^"]+)"/), let p = RelPath(String(m.1)),
            fm.fileExists(atPath: root.appending(path: p.raw).path) { return p }
-        let typs = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).filter { $0.hasSuffix(".typ") }.sorted()
-        return (typs.contains("main.typ") ? "main.typ" : typs.first).flatMap(RelPath.init)
+        return MainFile.candidates(in: root).first
     }
 }

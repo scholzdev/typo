@@ -62,29 +62,23 @@ extension UTType {
 
     @discardableResult func open(_ url: URL) -> Bool {
         let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-        let root: URL
+        let path = url.standardizedFileURL.path
+        // A file belongs to the innermost project it was opened in before, so that its imports from `../` still resolve.
+        let known = isDir ? nil : recents.records.map(\.rootPath).filter { path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
+        let root = isDir ? url : known.map { URL(filePath: $0) } ?? url.deletingLastPathComponent()
         let main: RelPath
         if isDir {
-            root = url
-            let typs = ((try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []).filter { $0.hasSuffix(".typ") }.sorted()
-            guard let first = typs.contains("main.typ") ? "main.typ" : typs.first, let rel = RelPath(first) else {
-                showAlert("No Typst File", "\"\(url.lastPathComponent)\" contains no .typ file at its top level.")
-                return false
-            }
-            main = rel
+            guard let picked = pickMain(in: url) else { return false }
+            main = picked
+        } else if let project = OpenProjects.shared.projects.first(where: { path.hasPrefix($0.rootURL.standardizedFileURL.path + "/") }),
+                  let file = RelPath(String(path.dropFirst(project.rootURL.standardizedFileURL.path.count + 1))) {
+            project.select(file)
+            openWindow(value: project.id)
+            return true
+        } else if FileKind.isTypst(path), let file = RelPath(String(path.dropFirst(root.standardizedFileURL.path.count + 1))) {
+            main = file
         } else {
-            // A picked file grants only that file in the sandbox, so ask for its folder too. Declined: the
-            // parent is still the root and sibling imports fail as ordinary diagnostics.
-            let parent = url.deletingLastPathComponent()
-            let granted = askForFolder(containing: url)
-            let prefix = (granted?.standardizedFileURL.path ?? parent.path) + "/"
-            if url.standardizedFileURL.path.hasPrefix(prefix), let rel = RelPath(String(url.standardizedFileURL.path.dropFirst(prefix.count))) {
-                root = granted ?? parent
-                main = rel
-            } else {
-                root = parent
-                main = RelPath(url.lastPathComponent)!
-            }
+            return open(root)
         }
         do { openWindow(value: try recents.register(root: root, main: main)) } catch {
             showAlert("Could Not Open \"\(root.lastPathComponent)\"", error)
@@ -93,13 +87,25 @@ extension UTType {
         return true
     }
 
-    private func askForFolder(containing file: URL) -> URL? {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.directoryURL = file.deletingLastPathComponent()
-        panel.prompt = String(localized: "Grant Access")
-        panel.message = String(localized: "To resolve imports and images next to \"\(file.lastPathComponent)\", Typo needs access to its folder.")
-        return panel.runModal() == .OK ? panel.url : nil
+    /// The document a folder opens with: the last one, else the only one, else the one the user picks. Nil if there is none
+    /// (the user is told) or on Cancel.
+    private func pickMain(in root: URL) -> RelPath? {
+        if let known = recents.records.first(where: { $0.rootPath == root.standardizedFileURL.path })?.main,
+           FileManager.default.fileExists(atPath: root.appending(path: known.raw).path) { return known }
+        let found = MainFile.candidates(in: root)
+        guard found.count > 1 else {
+            if found.isEmpty { showAlert("No Typst File", "\"\(root.lastPathComponent)\" contains no .typ file.") }
+            return found.first
+        }
+        let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 25))
+        menu.addItems(withTitles: found.map(\.raw))
+        menu.setAccessibilityLabel(String(localized: "Main document"))
+        let a = NSAlert()
+        a.messageText = String(localized: "Which document do you want to preview?")
+        a.informativeText = String(localized: "\"\(root.lastPathComponent)\" has several documents. You can switch between them in the toolbar at any time.")
+        a.accessoryView = menu
+        a.addButton(withTitle: String(localized: "Open"))
+        a.addButton(withTitle: String(localized: "Cancel"))
+        return a.runModal() == .alertFirstButtonReturn ? found[menu.indexOfSelectedItem] : nil
     }
 }

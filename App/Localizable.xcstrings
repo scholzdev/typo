@@ -11,12 +11,22 @@
         }
       }
     },
-    "\"%@\" contains no .typ file at its top level." : {
+    "\"%@\" contains no .typ file." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ enthält auf oberster Ebene keine .typ-Datei."
+            "value" : "„%@“ enthält keine .typ-Datei."
+          }
+        }
+      }
+    },
+    "\"%@\" has several documents. You can switch between them in the toolbar at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ enthält mehrere Dokumente. In der Symbolleiste lässt sich jederzeit zwischen ihnen wechseln."
           }
         }
       }
@@ -91,6 +101,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ (⌘%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ belongs to another program." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gehört zu einem anderen Programm."
           }
         }
       }
@@ -3151,6 +3171,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Einträge können nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Command Line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehlszeile"
           }
         }
       }
@@ -7581,16 +7611,6 @@
         }
       }
     },
-    "Grant Access" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zugriff erlauben"
-          }
-        }
-      }
-    },
     "Green" : {
       "localizations" : {
         "de" : {
@@ -8423,6 +8443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ wird installiert"
+          }
+        }
+      }
+    },
+    "Install…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installieren…"
           }
         }
       }
@@ -9605,6 +9635,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fehlend"
+          }
+        }
+      }
+    },
+    "Move Typo to the Applications folder and open it from there first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typo muss zuerst in den Ordner „Programme“ bewegt und von dort geöffnet werden."
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        }
+      }
+    },
+    "Opens a file or folder from the terminal: typo main.typ or typo . for the current folder. macOS asks for your password once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet eine Datei oder einen Ordner aus dem Terminal: typo main.typ oder typo . für den aktuellen Ordner. macOS fragt einmal nach dem Passwort."
+          }
+        }
+      }
+    },
+    "The typo command" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der typo-Befehl"
+          }
+        }
+      }
+    },
+    "This build of Typo has no typo command." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von Typo enthält den typo-Befehl nicht."
           }
         }
       }
@@ -16401,16 +16481,6 @@
         }
       }
     },
-    "To resolve imports and images next to \"%@\", Typo needs access to its folder." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um Importe und Bilder neben „%@“ aufzulösen, benötigt Typo Zugriff auf den zugehörigen Ordner."
-          }
-        }
-      }
-    },
     "Today, %@" : {
       "localizations" : {
         "de" : {
@@ -17747,6 +17817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wo Sprünge, Suchergebnisse, Probleme, Quellenergebnisse und „Schnell öffnen“ eine Datei öffnen, wenn der geteilte Editor angezeigt wird."
+          }
+        }
+      }
+    },
+    "Which document do you want to preview?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welches Dokument soll die Vorschau zeigen?"
           }
         }
       }

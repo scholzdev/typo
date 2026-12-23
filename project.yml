@@ -23,6 +23,9 @@ targets:
     sources:
       - path: App
         excludes: ["Support"]
+      # The terminal command, linked from /usr/local/bin (App/CommandLineTool.swift).
+      - path: App/Support/typo
+        buildPhase: resources
       # Typo's built-in workflows: Contents/Resources/Workflows.
       - path: Workflows
         type: folder
@@ -62,6 +65,11 @@ targets:
             CFBundleTypeRole: Editor
             LSHandlerRank: Default
             LSItemContentTypes: [me.florianscholz.typo.typst-source]
+          # Project folders, from the typo command or dropped on the Dock icon; rank None leaves Finder in charge of them.
+          - CFBundleTypeName: Folder
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: None
+            LSItemContentTypes: [public.folder]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: me.florianscholz.typo.typst-source
             UTTypeDescription: Typst Source
