@@ -36,6 +36,23 @@
         }
       }
     },
+    "NSAppleEventsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typo liest deine Einträge aus Bookends, um die Literaturdatei eines Projekts zu füllen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typo reads your references from Bookends to fill the bibliography file of a project."
+          }
+        }
+      }
+    },
     "NSHumanReadableCopyright" : {
       "extractionState" : "manual",
       "localizations" : {

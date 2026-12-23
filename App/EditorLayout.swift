@@ -22,6 +22,8 @@ extension FocusedValues {
     var library: LibraryKind?
     /// File › Connect Zotero… sheet.
     var connectingZotero = false
+    /// File › Connect Bookends… sheet.
+    var connectingBookends = false
     var secondFile: RelPath? { didSet { if let f = secondFile { tabs.show(f, permanent: false, pinning: NavigationSettings.current.pinTabs) } } }
     /// The second pane's tabs (design/14h), derived from `secondFile` like the first pane's.
     var tabs = TabList()
@@ -34,6 +36,8 @@ extension FocusedValues {
 
     /// A `.bib` file shows as BibTeX text instead of the entry form.
     var bibSource = false
+    /// The entry selected in each bibliography form, by key, so leaving the form (the source, another file) keeps it.
+    @ObservationIgnored var bibSelection: [RelPath: String] = [:]
 
     /// The Issues / Compile Log area under the editor (⇧⌘Y).
     let bottom = BottomAreaModel()
@@ -202,7 +206,7 @@ struct SecondEditorPane: View {
         let content = Group {
             if let buffer = loaded ?? (file != nil ? held : nil) {
                 EditorView(project: project, buffer: buffer, tables: tables, actions: actions, marks: project.lintHints(in: buffer.path) + (inlineIssues ? project.diagnostics(in: buffer.path) : []),
-                           revealToken: 0, layout: layout, readOnly: buffer.isZoteroManaged, isPrimary: false)
+                           revealToken: 0, layout: layout, readOnly: buffer.isSynced, isPrimary: false)
                     .onDisappear { if project.focusedEditorFile == buffer.path { project.focusedEditorFile = nil; layout.secondFocused = false; layout.updateDimming() } }
             } else {
                 ContentUnavailableView("No Other Text File", systemImage: "doc.text")

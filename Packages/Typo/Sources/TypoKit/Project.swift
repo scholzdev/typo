@@ -91,6 +91,8 @@ public struct FileNode: Identifiable, Sendable, Equatable {
 
     /// Bumped by every edit to a bibliography file, so the References tab knows to reparse.
     public internal(set) var bibliographyRevision = 0
+    /// Bumped when a hayagriva file was parsed anew or turned out (not) to be a bibliography; buffers are not observed.
+    var hayagrivaRevision = 0
     /// Bumped whenever the file tree changes (a file operation or an external change), so the search can rerun.
     public internal(set) var fileRevision = 0 { didSet { scheduleLint() } }
     /// Off: no lint hints are computed or shown. The app sets it from its setting.
@@ -149,6 +151,12 @@ public struct FileNode: Identifiable, Sendable, Equatable {
     public internal(set) var zoteroSyncing = false
     /// No sync before this: Zotero asked to back off (Retry-After, Backoff).
     @ObservationIgnored var zoteroNotBefore: Date?
+    /// The Bookends library synced into a `.bib` or hayagriva file, saved per project (BookendsSync.swift).
+    public internal(set) var bookendsLink: BookendsLink? { didSet { if bookendsLink != oldValue { BookendsLinkStore(id, defaults: defaults).save(bookendsLink) } } }
+    /// Why the last Bookends sync failed, nil after a successful one.
+    public internal(set) var bookendsError: String?
+    var bookendsSync: Task<Void, Never>?
+    public var bookendsSyncing: Bool { bookendsSync != nil }
     private var result: CompileResult?                       // latest delivered, never older than the previous one
     /// Counts the compiles shown; a view of what the source says (not only what the pages look like) refreshes on it.
     public private(set) var compileRevision = 0
@@ -220,6 +228,7 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         tabs = restoredTabs()
         bookmarks = BookmarkStore(id, defaults: defaults).load().filter { exists($0.path) }
         zoteroLink = ZoteroLinkStore(id, defaults: defaults).load()
+        bookendsLink = BookendsLinkStore(id, defaults: defaults).load()
         if FileManager.default.fileExists(atPath: root.appending(path: main.raw).path) {
             try await open(main)
             selectedFile = main
@@ -284,7 +293,10 @@ public struct FileNode: Identifiable, Sendable, Equatable {
         let settings = self.textFileSettings()
         let task = Task {
             let (text, format) = try await Self.readFile(url, settings: settings)
+            // Before the buffer exists, so the right view (form or editor) shows at once.
+            let hayagriva = Hayagriva.isYAML(path.raw) ? await Hayagriva.parse(text) : nil
             let b = Buffer(path: path, text: text, seq: self.takeSeq(), project: self)
+            if let hayagriva { b.seedHayagriva(hayagriva) }
             b.fileFormat = format
             self.engine.send(.setText(path, text, b.lastSeq))
             self.buffers[path] = b

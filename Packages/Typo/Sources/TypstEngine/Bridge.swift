@@ -507,6 +507,13 @@ extension Bridge {
         }
         return (entries, error.isEmpty ? nil : error)
     }
+
+    /// Thread-safe: every field of hayagriva YAML's entries as JSON, see `tb_hayagriva_fields`.
+    public static func hayagrivaFields(_ text: String) -> Data {
+        let b = withStr(text) { tb_hayagriva_fields($0) }
+        defer { tb_bytes_free(b) }
+        return b.ptr.map { Data(bytes: $0, count: b.len) } ?? Data()
+    }
 }
 
 extension Bridge {

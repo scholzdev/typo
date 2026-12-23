@@ -27,6 +27,11 @@ public typealias EditActions = NSTextStorage.EditActions
     public private(set) var isTypst: Bool
     /// TOML and BibTeX files get a small scanner instead of the Typst mirror.
     private(set) var structured: StructuredLang?
+    /// Whether this YAML file held hayagriva entries when it was last shown (see `updateHayagriva`).
+    var isHayagriva = false
+    /// The entries as of edit `seq`; `hayagrivaParse` is the parse on its way to replace them.
+    var hayagriva: (seq: Seq, file: HayagrivaFile)?
+    var hayagrivaParse: (seq: Seq, task: Task<HayagrivaFile, Never>)?
     private var structuredSpans: [SyntaxSpan] = []
     private var pendingSelection: NSRange?
     var folding = FoldState()                                 // folded headings; see Folding.swift
@@ -142,6 +147,7 @@ public typealias EditActions = NSTextStorage.EditActions
         let kind = (FileKind.isTypst(new.raw), StructuredLang(path: new.raw) != nil)
         let changed = kind != (isTypst, structured != nil)
         path = new
+        if Hayagriva.isYAML(new.raw) { Task { await updateHayagriva() } }
         guard changed else { return }
         isTypst = kind.0
         structured = StructuredLang(path: new.raw)

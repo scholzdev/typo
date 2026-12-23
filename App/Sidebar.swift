@@ -187,6 +187,8 @@ struct FileIcon: View {
     var body: some View {
         if let symbol = kind.symbol {
             Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(tint).frame(width: 16, height: 16)
+        } else if kind == .yaml {
+            YAMLGlyph().stroke(.purple, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).frame(width: 13, height: 13).frame(width: 16, height: 16)
         } else {
             TypstGlyph().stroke(.teal, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).frame(width: 13, height: 13).frame(width: 16, height: 16)
         }
@@ -212,6 +214,24 @@ struct TypstGlyph: Shape {
         path.addQuadCurve(to: p(0.72, 0.9), control: p(0.42, 0.9))
         path.move(to: p(0.14, 0.32))
         path.addLine(to: p(0.74, 0.32))
+        return path
+    }
+}
+
+/// "Y:", a YAML key, drawn from strokes like `TypstGlyph`; SF Symbols has none for YAML.
+struct YAMLGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height) }
+        var path = Path()
+        path.move(to: p(0.04, 0.1))
+        path.addLine(to: p(0.35, 0.5))
+        path.addLine(to: p(0.66, 0.1))
+        path.move(to: p(0.35, 0.5))
+        path.addLine(to: p(0.35, 0.9))
+        for y in [0.45, 0.88] {         // a round cap makes a dot of a stroke this short
+            path.move(to: p(0.92, y))
+            path.addLine(to: p(0.921, y))
+        }
         return path
     }
 }

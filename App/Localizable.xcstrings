@@ -1267,6 +1267,16 @@
         }
       }
     },
+    "All References" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einträge"
+          }
+        }
+      }
+    },
     "API Key" : {
       "localizations" : {
         "de" : {
@@ -2825,6 +2835,16 @@
         }
       }
     },
+    "Bibliography File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Literaturdatei"
+          }
+        }
+      }
+    },
     "BibTeX File" : {
       "localizations" : {
         "de" : {
@@ -3121,6 +3141,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufzählung"
+          }
+        }
+      }
+    },
+    "Can't Read the Entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einträge können nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Connect Bookends…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookends verbinden …"
           }
         }
       }
@@ -6799,6 +6839,16 @@
         }
       }
     },
+    "Fill a bibliography file from your Bookends library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Literaturdatei aus deiner Bookends-Bibliothek füllen"
+          }
+        }
+      }
+    },
     "Fill colour of the selected cells (table.cell(fill: …))" : {
       "localizations" : {
         "de" : {
@@ -6825,6 +6875,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Füllt eine .bib-Datei des Projekts aus der Zotero-Bibliothek und hält sie synchron."
+          }
+        }
+      }
+    },
+    "Fills a BibTeX or Hayagriva file of the project from your Bookends library and keeps it in sync." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füllt eine BibTeX- oder Hayagriva-Datei des Projekts aus deiner Bookends-Bibliothek und hält sie aktuell."
           }
         }
       }
@@ -7551,6 +7611,16 @@
         }
       }
     },
+    "Group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe"
+          }
+        }
+      }
+    },
     "Group Name" : {
       "localizations" : {
         "de" : {
@@ -7567,6 +7637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halbfertiges Kapitel 3"
+          }
+        }
+      }
+    },
+    "Hayagriva is Typst’s own YAML format. Every sync overwrites this file with the library’s entries. No other file is changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hayagriva ist das YAML-Format von Typst. Jede Synchronisierung überschreibt diese Datei mit den Einträgen der Bibliothek. Keine andere Datei wird geändert."
           }
         }
       }
@@ -8547,6 +8627,16 @@
         }
       }
     },
+    "Its current entries are overwritten by every sync. To get them back, disconnect Bookends, then use Edit › Undo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die aktuellen Einträge werden bei jeder Synchronisierung überschrieben. Um sie zurückzuholen, trenne Bookends und wähle dann „Bearbeiten“ › „Widerrufen“."
+          }
+        }
+      }
+    },
     "Its current entries are overwritten by every sync. To get them back, disconnect Zotero, then use Edit › Undo." : {
       "localizations" : {
         "de" : {
@@ -9195,6 +9285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "M"
+          }
+        }
+      }
+    },
+    "Managed by Bookends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Bookends verwaltet"
           }
         }
       }
@@ -11029,6 +11129,16 @@
         }
       }
     },
+    "Open a library in Bookends, then choose Reload." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne eine Bibliothek in Bookends und wähle dann „Neu laden“."
+          }
+        }
+      }
+    },
     "Open Documentation" : {
       "localizations" : {
         "de" : {
@@ -12187,6 +12297,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "R"
+          }
+        }
+      }
+    },
+    "Read-only. To change an entry, switch to the source." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibgeschützt. Wechsle zum Quelltext, um einen Eintrag zu ändern."
+          }
+        }
+      }
+    },
+    "Reading from Bookends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest aus Bookends"
+          }
+        }
+      }
+    },
+    "Reads the libraries open in the Bookends app on this Mac. Typo only reads, never changes them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest die Bibliotheken, die in der App Bookends auf diesem Mac geöffnet sind. Typo liest nur und ändert sie nie."
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu laden"
+          }
+        }
+      }
+    },
+    "Replace “%@” with your Bookends library?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ durch deine Bookends-Bibliothek ersetzen?"
           }
         }
       }
@@ -13457,6 +13617,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ läuft"
+          }
+        }
+      }
+    },
+    "Show the entries as a form" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einträge als Formular anzeigen"
+          }
+        }
+      }
+    },
+    "Show the entries as a form or as YAML source" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einträge als Formular oder als YAML-Quelltext anzeigen"
+          }
+        }
+      }
+    },
+    "Stop syncing; the file stays as an ordinary bibliography" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisierung beenden; die Datei bleibt als gewöhnliches Literaturverzeichnis erhalten"
           }
         }
       }
@@ -15309,6 +15499,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jetzt synchronisieren"
+          }
+        }
+      }
+    },
+    "Synced with Bookends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Bookends synchronisiert"
           }
         }
       }

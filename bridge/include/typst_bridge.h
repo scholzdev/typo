@@ -210,4 +210,6 @@ TbStr       tb_bib_error(const TbBib *);
 uint32_t    tb_bib_count(const TbBib *);
 TbBibEntry  tb_bib_entry(const TbBib *, uint32_t index);
 void        tb_bib_free(TbBib *);
+// Every field of hayagriva YAML's entries as JSON: {"entries": [{"key", "fields": {…}}], "error"}. Thread-safe.
+TbBytes     tb_hayagriva_fields(TbStr text);
 #endif

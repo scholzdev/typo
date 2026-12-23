@@ -19,36 +19,18 @@ extension Project {
     }
 }
 
-/// Above a `.bib` file that Zotero fills, in the form and the source view alike; the editors show it read-only.
+/// Above a `.bib` file that Zotero fills, see `ReferenceManagerBanner`.
 struct ZoteroBanner: View {
     let project: Project
     let buffer: Buffer
 
     var body: some View {
         if buffer.isZoteroManaged, let link = project.zoteroLink {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Label("Managed by Zotero", systemImage: "books.vertical.fill").fontWeight(.medium)
-                    Text(details(link)).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer()
-                    if project.zoteroSyncing { ProgressView().controlSize(.small) }
-                    Button("Sync Now") { Task { await project.syncZoteroNow() } }.buttonStyle(.glass).disabled(project.zoteroSyncing)
-                    Button("Disconnect") { project.disconnectZotero() }.buttonStyle(.glass)
-                        .help("Stop syncing; the file stays as ordinary BibTeX")
-                }
-                if let error = project.zoteroError {
-                    Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
-                }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 14))
-            .padding(.horizontal, 8).padding(.top, 8)
+            ReferenceManagerBanner(title: "Managed by Zotero", libraryName: link.libraryName, lastSynced: link.lastSynced, entryCount: link.entryCount,
+                                   error: project.zoteroError, syncing: project.zoteroSyncing, syncingLabel: "Working",
+                                   disconnectHelp: "Stop syncing; the file stays as ordinary BibTeX",
+                                   sync: project.syncZoteroNow, disconnect: project.disconnectZotero)
         }
-    }
-
-    private func details(_ link: ZoteroLink) -> String {
-        let synced = link.lastSynced.map { String(localized: "Last synced \($0.formatted(.relative(presentation: .named)))") } ?? String(localized: "Not synced yet")
-        return ([link.libraryName, synced] + [link.entryCount.map { String(localized: "\($0) entries") }].compactMap { $0 }).joined(separator: " \u{00B7} ")
     }
 }
 
@@ -77,58 +59,39 @@ struct ZoteroConnectSheet: View {
     private var webReady: Bool { source == .local || (Int(userID) != nil && (!apiKey.isEmpty || hasSavedKey)) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
+        ReferenceManagerSheet(error: error, busy: busy, busyLabel: "Working", ready: webReady && targetPath != nil, connect: connect) {
+            Section {
+                Picker("Library Source", selection: $source) {
+                    Text("Local Zotero App").tag(ZoteroSource.local)
+                    Text("Zotero Account").tag(ZoteroSource.web)
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text(source == .local
+                     ? "Reads the library of the Zotero app on this Mac. Zotero must be running, with \u{201C}Allow other applications on this computer to communicate with Zotero\u{201D} on in Zotero \u{203A} Settings \u{203A} Advanced."
+                     : "Reads your online library. The key is kept in your Keychain; Typo only reads, never uploads.")
+            }
+            if source == .web {
                 Section {
-                    Picker("Library Source", selection: $source) {
-                        Text("Local Zotero App").tag(ZoteroSource.local)
-                        Text("Zotero Account").tag(ZoteroSource.web)
-                    }
-                    .pickerStyle(.segmented)
+                    TextField("User ID", text: $userID, prompt: Text("123456"))
+                    SecureField("API Key", text: $apiKey, prompt: Text(hasSavedKey ? "Saved in Keychain" : "Read-only key"))
                 } footer: {
-                    Text(source == .local
-                         ? "Reads the library of the Zotero app on this Mac. Zotero must be running, with \u{201C}Allow other applications on this computer to communicate with Zotero\u{201D} on in Zotero \u{203A} Settings \u{203A} Advanced."
-                         : "Reads your online library. The key is kept in your Keychain; Typo only reads, never uploads.")
-                }
-                if source == .web {
-                    Section {
-                        TextField("User ID", text: $userID, prompt: Text("123456"))
-                        SecureField("API Key", text: $apiKey, prompt: Text(hasSavedKey ? "Saved in Keychain" : "Read-only key"))
-                    } footer: {
-                        Link("Find your user ID and create a key at zotero.org/settings/keys", destination: URL(string: "https://www.zotero.org/settings/keys")!)
-                    }
-                }
-                Section {
-                    HStack {
-                        Picker("Library", selection: $collection) {
-                            Text("My Library").tag(ZoteroCollection?.none)
-                            ForEach(collections ?? []) { Text($0.name).tag(Optional($0)) }
-                        }
-                        Button("Load Collections") { Task { await loadCollections() } }.disabled(busy || !webReady)
-                    }
-                    TextField("BibTeX File", text: $target, prompt: Text("refs.bib"))
-                    if !bibFiles.isEmpty {
-                        Picker("Existing File", selection: Binding(get: { targetPath }, set: { if let p = $0 { target = p.raw } })) {
-                            Text("New File").tag(RelPath?.none)
-                            ForEach(bibFiles, id: \.self) { Text($0.raw).tag(Optional($0)) }
-                        }
-                    }
-                } footer: {
-                    Text("Every sync overwrites this file with the library\u{2019}s entries. No other file is changed.")
-                }
-                if let error {
-                    Text(error).foregroundStyle(.red).font(.callout).textSelection(.enabled)
+                    Link("Find your user ID and create a key at zotero.org/settings/keys", destination: URL(string: "https://www.zotero.org/settings/keys")!)
                 }
             }
-            .formStyle(.grouped)
-            HStack {
-                if busy { ProgressView().controlSize(.small) }
-                Spacer()
-                SheetButtons(ok: "Connect", disabled: busy || !webReady || targetPath == nil, cancel: { dismiss() }, action: { Task { await connect() } })
+            Section {
+                HStack {
+                    Picker("Library", selection: $collection) {
+                        Text("My Library").tag(ZoteroCollection?.none)
+                        ForEach(collections ?? []) { Text($0.name).tag(Optional($0)) }
+                    }
+                    Button("Load Collections") { Task { await loadCollections() } }.disabled(busy || !webReady)
+                }
+                TargetFileRows(label: "BibTeX File", prompt: "refs.bib", existing: bibFiles, path: targetPath, target: $target)
+            } footer: {
+                Text("Every sync overwrites this file with the library\u{2019}s entries. No other file is changed.")
             }
-            .padding(14)
         }
-        .frame(width: 500)
         .onAppear {
             if let link = project.zoteroLink {
                 source = link.source

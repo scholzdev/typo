@@ -257,6 +257,16 @@
         }
       }
     },
+    "Allow Typo to control Bookends in System Settings › Privacy & Security › Automation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Typo unter Systemeinstellungen › Datenschutz & Sicherheit › Automation, Bookends zu steuern."
+          }
+        }
+      }
+    },
     "App Password" : {
       "localizations" : {
         "de" : {
@@ -283,6 +293,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Literatureintrag „%@“ wird nie zitiert"
+          }
+        }
+      }
+    },
+    "Bookends didn’t answer. It may be busy or showing a dialog." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookends hat nicht geantwortet. Vielleicht ist es beschäftigt oder zeigt einen Dialog."
+          }
+        }
+      }
+    },
+    "Bookends isn’t installed on this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookends ist auf diesem Mac nicht installiert."
+          }
+        }
+      }
+    },
+    "Bookends isn’t running." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookends ist nicht geöffnet."
           }
         }
       }
@@ -1149,12 +1189,52 @@
         }
       }
     },
+    "Sync from Bookends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Bookends synchronisieren"
+          }
+        }
+      }
+    },
     "Sync from Zotero" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von Zotero synchronisieren"
+          }
+        }
+      }
+    },
+    "The Bookends library changed while Typo was reading it. Sync again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bookends-Bibliothek hat sich beim Lesen geändert. Synchronisiere noch einmal."
+          }
+        }
+      }
+    },
+    "The group “%@” is no longer in the Bookends library." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Gruppe „%@“ gibt es in der Bookends-Bibliothek nicht mehr."
+          }
+        }
+      }
+    },
+    "The library “%@” isn’t open in Bookends." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bibliothek „%@“ ist in Bookends nicht geöffnet."
           }
         }
       }
@@ -1557,6 +1637,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "“%1$@” could not be moved: %2$@"
+          }
+        }
+      }
+    },
+    "“%@” has unsaved changes, so Bookends didn’t overwrite it. Save or revert it, then sync again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat ungesicherte Änderungen, deshalb hat Bookends die Datei nicht überschrieben. Sichere oder verwirf sie und synchronisiere dann noch einmal."
           }
         }
       }

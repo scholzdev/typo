@@ -37,6 +37,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Typo reads your references from Bookends to fill the bibliography file of a project.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Typo</string>
 	<key>SUEnableAutomaticChecks</key>
