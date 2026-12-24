@@ -858,7 +858,7 @@ struct EditorView: NSViewRepresentable {
             endSnippetSession()
             tv.window?.makeFirstResponder(tv)
             accepting = true
-            tv.insertText(text, replacementRange: range)
+            tv.insertAsOwnStep(text, replacing: range)
             tv.setSelectedRange(selection)
             accepting = false                            // the caret move is part of the edit: no preview sync
             tv.scrollRangeToVisible(selection)

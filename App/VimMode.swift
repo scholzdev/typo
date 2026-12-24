@@ -79,7 +79,6 @@ extension SettingsKey {
         if let ranges = r.searchRanges { applySearch(ranges) }
         if r.mode == .insert, prev != .insert { beginUndoGroup() }
         if let e = r.edits.first {
-            tv.breakUndoCoalescing()                       // typing before it must not merge with this change
             c.replace(e.range, with: e.text, selecting: r.selection)
         } else if r.selection != tv.selectedRange() {
             tv.setSelectedRange(r.selection)

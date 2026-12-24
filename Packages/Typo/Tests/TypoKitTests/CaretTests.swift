@@ -73,6 +73,32 @@ extension CaretTests {
         if !b.handleTyped(s, replacing: tv.selectedRange(), in: tv) { tv.insertText(s, replacementRange: tv.selectedRange()) }
     }
 
+    /// Select a font name, type over it, accept a completion that also replaces the quote before it: undo goes back step by step.
+    @Test func undoOfACompletionAfterTypingOverASelection() async throws {
+        let old = "#text(font: \"OldFont\")[x]", typed = "#text(font: \"Lib\")[x]", new = "#text(font: \"Libertinus Serif\")[x]"
+        let (p, _) = try await TestEnv.project(files: ["main.typ": old])
+        let b = try await p.open(RelPath("main.typ")!)
+        let tv = Self.view(b)
+        let window = NSWindow(contentRect: tv.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = tv
+        let undo = try #require(tv.undoManager)
+        // A turn of the run loop per key, as in the app: AppKit joins typing only across its own event groups.
+        func step(_ body: () -> Void) { body(); RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        tv.setSelectedRange((old as NSString).range(of: "OldFont"))
+        for c in "Lib" { step { tv.insertText(String(c), replacementRange: tv.selectedRange()) } }
+        #expect(tv.string == typed)
+        step { tv.insertAsOwnStep("\"Libertinus Serif", replacing: (typed as NSString).range(of: "\"Lib")) }
+        #expect(tv.string == new)
+        step { undo.undo() }
+        #expect(tv.string == typed)
+        step { undo.undo() }
+        #expect(tv.string == old)
+        step { undo.redo() }
+        step { undo.redo() }
+        #expect(tv.string == new)
+    }
+
     @Test func modeAtCaretFromSyntaxMirror() async throws {
         let text = "Hi $x$ #f(1) `r` // c\n#[a]\n#let s = \"q\""
         let (p, _) = try await TestEnv.project(files: ["main.typ": text])

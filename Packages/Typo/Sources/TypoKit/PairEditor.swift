@@ -2,6 +2,15 @@ import TypstEngine
 #if canImport(AppKit)
 import AppKit
 
+public extension NSTextView {
+    /// Inserts a suggestion or another ready-made text over `range` as an undo step of its own. AppKit would add it to
+    /// the typing before it, and undo wrongly when `range` starts before the typed text (a completed `"Font`).
+    func insertAsOwnStep(_ text: String, replacing range: NSRange) {
+        breakUndoCoalescing()
+        insertText(text, replacementRange: range)
+    }
+}
+
 /// Executes auto-closing pair decisions against a text view that shows this buffer.
 @MainActor public extension Buffer {
     /// True if the typed key was handled here and the text view must not insert it again.

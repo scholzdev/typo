@@ -877,7 +877,7 @@ final class TableGridView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
     private func accept(_ item: CompletionItem) {
         guard let tv = editor.currentEditor() as? NSTextView, let r = request else { return }
         accepting = true
-        tv.insertText(item.apply ?? item.label, replacementRange: r.range)
+        tv.insertAsOwnStep(item.apply ?? item.label, replacing: r.range)
         accepting = false
         popup.hide()
         if let e = editing { placeEditor(e) }
