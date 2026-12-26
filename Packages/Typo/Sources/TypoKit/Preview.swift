@@ -171,6 +171,7 @@ public enum PreviewFit: String, CaseIterable, Sendable {
                 Task { @MainActor in work.waiters -= 1 }
             }
         }
+        guard !Task.isCancelled else { return }
         if cache[key] != nil { cache.touch(key); if !thumbnail { landed(key, at: page.id) } }
     }
 
@@ -184,7 +185,8 @@ public enum PreviewFit: String, CaseIterable, Sendable {
             // so a late joiner either finds this work and counts in first, or starts a new one.
             if work.waiters > 0 {
                 renderCount += 1
-                if let img = await work.page.snapshot.render(page: work.page.id, pixelsPerPoint: work.key.pixelsPerPoint) {
+                if let img = await work.page.snapshot.render(page: work.page.id, pixelsPerPoint: work.key.pixelsPerPoint),
+                   work.waiters > 0 {
                     cache.insert(img, for: work.key)
                 }
             }
