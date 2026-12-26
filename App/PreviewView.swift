@@ -11,6 +11,9 @@ struct PreviewView: View {
     /// The page a thumbnail or Go to Page asked for. It stays the current page while it is on screen, so the last
     /// page counts as current even when the scroll view cannot bring it to the top.
     @State private var jumped: Int?
+    /// The zoom when the running pinch began; its magnification is relative to that.
+    @State private var pinchStart: CGFloat?
+    @GestureState private var isPinching = false    // also resets when the system cancels the pinch
 
     private static let inset = PreviewMath.pageInset      // LazyVStack padding and page spacing
 
@@ -37,13 +40,15 @@ struct PreviewView: View {
                 LazyVStack(alignment: .leading, spacing: Self.inset) {
                     ForEach(PreviewMath.rows(count: preview.pages.count, columns: preview.columns), id: \.lowerBound) { row in
                         HStack(alignment: .top, spacing: Self.inset) {
-                            ForEach(preview.pages[row]) { PageView(page: $0, project: project, fitWidth: fit) }
+                            ForEach(preview.pages[row]) { PageView(page: $0, project: project, fitWidth: fit, isPinching: isPinching) }
                         }
                     }
                 }
                 .padding(Self.inset)
             }
             .scrollPosition($position)
+            .simultaneousGesture(pinch)
+            .onChange(of: isPinching) { if !isPinching { pinchStart = nil } }
             .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, new in visible = new }
             // Wheel, trackpad and momentum count as the user; programmatic scrolls are not in these phases.
             .onScrollPhaseChange { _, new in
@@ -57,6 +62,17 @@ struct PreviewView: View {
             .onChange(of: visible) { updateVisiblePage(fit: fit) }
             .onChange(of: preview.pages.count) { updateVisiblePage(fit: fit) }
         }
+    }
+
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .updating($isPinching) { _, pinching, _ in pinching = true }
+            .onChanged { value in
+                let start = pinchStart ?? preview.zoom
+                pinchStart = start
+                preview.set(zoom: start * value.magnification)
+            }
+            .onEnded { _ in pinchStart = nil }
     }
 
     /// Scrolls only when the target is outside the visible rect, so typing in text that is already
@@ -94,6 +110,7 @@ struct PageView: View {
     let page: PageInfo
     let project: Project
     let fitWidth: CGFloat
+    var isPinching = false
     @Environment(\.displayScale) private var displayScale
     @State private var markerOpacity = 0.0
     private var preview: PreviewModel { project.preview }
@@ -122,7 +139,7 @@ struct PageView: View {
             Task { if let url = await project.click(page: page.id, at: point) { NSWorkspace.shared.open(url) } }
         })
         .accessibilityLabel("Page \(page.id + 1)")
-        .task(id: key) { await preview.render(page, key) }
+        .task(id: isPinching ? nil : key) { if !isPinching { await preview.render(page, key) } }
         .task(id: preview.targetSerial) { await flashMarker() }
     }
 

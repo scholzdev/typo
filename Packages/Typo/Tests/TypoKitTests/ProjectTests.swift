@@ -224,4 +224,24 @@ import TypoTestSupport
         #expect(m.renderCount == 1)
         #expect(m.image(for: key) != nil)
     }
+
+    @Test func cancelledRenderDoesNotOverwriteShownFallback() async throws {
+        let (m, page, keyB) = try await setup()
+        let keyA = ImageKey(page.hash, pixelsPerPoint: 1)
+        await m.render(page, keyA)
+        let imgA = try #require(m.image(for: keyA))
+
+        await m.renderSlots.acquire(); await m.renderSlots.acquire()
+        let cancelledPage = Task { await m.render(page, keyB) }
+        let liveThumb = Task { await m.render(page, keyB, thumbnail: true) }
+        await settleQueue()
+        cancelledPage.cancel()
+        await settleQueue()
+        await m.renderSlots.release(); await m.renderSlots.release()
+        await liveThumb.value; await cancelledPage.value
+
+        #expect(m.image(for: keyB) != nil)
+        let uncached = ImageKey(page.hash, pixelsPerPoint: 3)
+        #expect(m.image(for: uncached, index: page.id) === imgA)
+    }
 }
